@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Fluxtrade | Dépôt & Retrait Crypto</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060810;
+  --bg2: #0b1018;
+  --surface: rgba(12,18,32,0.92);
+  --surface2: rgba(20,30,52,0.7);
+  --border: rgba(0,220,130,0.14);
+  --border2: rgba(0,220,130,0.32);
+  --accent: #00e89a;
+  --accent2: #0af;
+  --accent3: #7c5cfc;
+  --gold: #f5c842;
+  --red: #ff4d6a;
+  --text: #e4eeff;
+  --muted: #7a90b8;
+  --mono: 'Space Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --display: 'Syne', sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--accent3);border-radius:2px;}
+
+/* ===== HEADER ===== */
+.header{
+  height:62px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;
+  background:rgba(6,8,16,0.9);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(20px);
+  position:sticky;top:0;z-index:50;
+}
+.logo{font-family:var(--display);font-size:1.25rem;font-weight:800;display:flex;align-items:center;gap:.5rem;}
+.logo-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.8rem;box-shadow:0 0 14px rgba(0,232,154,.5);}
+.logo-text{background:linear-gradient(90deg,#fff,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.header-right{display:flex;align-items:center;gap:.8rem;}
+.balance-pill{
+  padding:.35rem .9rem;
+  background:rgba(0,232,154,.08);
+  border:1px solid rgba(0,232,154,.22);
+  border-radius:20px;
+  font-family:var(--mono);font-size:.72rem;color:var(--accent);
+  display:flex;align-items:center;gap:.5rem;
+}
+.balance-label{color:var(--muted);}
+.user-avatar{
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent3),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;cursor:pointer;
+}
+
+/* ===== LAYOUT ===== */
+.page{max-width:1060px;margin:0 auto;padding:2rem 1.5rem 4rem;}
+
+/* ===== BREADCRUMB ===== */
+.breadcrumb{display:flex;align-items:center;gap:.5rem;margin-bottom:1.8rem;font-size:.75rem;color:var(--muted);}
+.breadcrumb span{color:var(--muted);}
+.breadcrumb .crumb-active{color:var(--text);}
+.breadcrumb .sep{color:var(--border2);}
+
+/* ===== PAGE TITLE ===== */
+.page-title{font-family:var(--display);font-size:1.7rem;font-weight:800;margin-bottom:.3rem;}
+.page-sub{font-size:.82rem;color:var(--muted);margin-bottom:2rem;}
+
+/* ===== MODE TABS ===== */
+.mode-tabs{
+  display:inline-flex;
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--border);
+  border-radius:14px;padding:.25rem;
+  margin-bottom:2rem;gap:.25rem;
+}
+.mode-tab{
+  padding:.55rem 1.8rem;
+  border-radius:11px;border:none;
+  font-family:var(--display);font-size:.85rem;font-weight:700;
+  cursor:pointer;transition:all .2s;
+  color:var(--muted);background:transparent;
+}
+.mode-tab.active{
+  background:linear-gradient(135deg,var(--accent),#00bfaa);
+  color:#060810;
+  box-shadow:0 0 18px rgba(0,232,154,.35);
+}
+.mode-tab:not(.active):hover{color:var(--text);background:rgba(255,255,255,.06);}
+
+/* ===== MAIN GRID ===== */
+.main-grid{display:grid;grid-template-columns:1fr 380px;gap:1.5rem;}
+@media(max-width:860px){.main-grid{grid-template-columns:1fr;}}
+
+/* ===== CARD ===== */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  overflow:hidden;
+  backdrop-filter:blur(20px);
+}
+.card-head{
+  padding:1.1rem 1.4rem .9rem;
+  border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.card-title{font-family:var(--display);font-size:.88rem;font-weight:700;letter-spacing:.01em;}
+.card-body{padding:1.4rem;}
+
+/* ===== STEP INDICATOR ===== */
+.steps{display:flex;align-items:center;gap:0;margin-bottom:1.8rem;}
+.step{display:flex;align-items:center;gap:.5rem;font-size:.72rem;color:var(--muted);}
+.step-num{
+  width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:.65rem;font-weight:700;
+  background:rgba(255,255,255,.07);border:1px solid var(--border);
+  flex-shrink:0;transition:.3s;
+}
+.step.done .step-num{background:var(--accent);border-color:var(--accent);color:#060810;}
+.step.active .step-num{background:rgba(0,232,154,.15);border-color:var(--accent);color:var(--accent);}
+.step.active{color:var(--text);}
+.step.done{color:var(--accent);}
+.step-line{flex:1;height:1px;background:var(--border);margin:0 .5rem;min-width:20px;}
+.step-line.done{background:var(--accent);}
+
+/* ===== FORM SECTIONS ===== */
+.form-section{margin-bottom:1.5rem;}
+.form-label{
+  font-size:.72rem;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.07em;
+  margin-bottom:.55rem;display:flex;align-items:center;gap:.4rem;
+}
+.label-req{color:var(--red);font-size:.6rem;}
+
+/* ===== COIN SELECTOR ===== */
+.coin-selector{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;
+}
+@media(max-width:480px){.coin-selector{grid-template-columns:repeat(2,1fr);}}
+.coin-opt{
+  border:1px solid var(--border);border-radius:12px;
+  padding:.7rem .5rem;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:.3rem;
+  transition:all .2s;background:rgba(255,255,255,.03);
+  position:relative;overflow:hidden;
+}
+.coin-opt:hover{border-color:var(--border2);background:rgba(0,232,154,.05);}
+.coin-opt.selected{border-color:var(--accent);background:rgba(0,232,154,.1);box-shadow:0 0 14px rgba(0,232,154,.2);}
+.coin-opt .check{
+  position:absolute;top:5px;right:5px;
+  width:14px;height:14px;border-radius:50%;
+  background:var(--accent);
+  display:none;align-items:center;justify-content:center;
+  font-size:.55rem;color:#060810;font-weight:900;
+}
+.coin-opt.selected .check{display:flex;}
+.coin-icon-wrap{
+  width:36px;height:36px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;flex-shrink:0;
+}
+.ci-btc{background:linear-gradient(135deg,#f7931a22,#f7931a44);}
+.ci-eth{background:linear-gradient(135deg,#627eea22,#627eea44);}
+.ci-usdt{background:linear-gradient(135deg,#26a17b22,#26a17b44);}
+.ci-sol{background:linear-gradient(135deg,#9945ff22,#9945ff44);}
+.ci-bnb{background:linear-gradient(135deg,#f3ba2f22,#f3ba2f44);}
+.ci-matic{background:linear-gradient(135deg,#8247e522,#8247e544);}
+.ci-xrp{background:linear-gradient(135deg,#346aa922,#346aa944);}
+.ci-trx{background:linear-gradient(135deg,#ff060622,#ff060644);}
+.coin-opt-name{font-family:var(--mono);font-size:.7rem;font-weight:700;}
+.coin-opt-full{font-size:.6rem;color:var(--muted);}
+
+/* ===== NETWORK PILLS ===== */
+.network-pills{display:flex;flex-wrap:wrap;gap:.5rem;}
+.net-pill{
+  padding:.42rem .9rem;
+  border:1px solid var(--border);border-radius:20px;
+  font-family:var(--mono);font-size:.68rem;font-weight:700;
+  cursor:pointer;transition:all .2s;
+  color:var(--muted);background:rgba(255,255,255,.03);
+  white-space:nowrap;
+}
+.net-pill:hover{border-color:var(--border2);color:var(--text);}
+.net-pill.selected{border-color:var(--accent2);background:rgba(0,170,255,.1);color:var(--accent2);box-shadow:0 0 10px rgba(0,170,255,.2);}
+.net-info{
+  margin-top:.7rem;padding:.7rem 1rem;
+  background:rgba(0,170,255,.06);
+  border:1px solid rgba(0,170,255,.18);
+  border-radius:10px;
+  font-size:.72rem;line-height:1.6;color:var(--muted);
+  display:none;
+}
+.net-info.show{display:block;}
+.net-info strong{color:var(--accent2);}
+
+/* ===== INPUT ===== */
+.inp-wrap{position:relative;}
+.inp{
+  width:100%;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:.75rem 1rem;
+  color:var(--text);font-family:var(--mono);font-size:.8rem;
+  outline:none;transition:border-color .2s;
+}
+.inp:focus{border-color:var(--accent);}
+.inp::placeholder{color:var(--muted);}
+.inp-suffix{
+  position:absolute;right:.8rem;top:50%;transform:translateY(-50%);
+  display:flex;align-items:center;gap:.4rem;
+}
+.inp-cur{font-family:var(--mono);font-size:.72rem;font-weight:700;color:var(--accent);}
+.btn-max{
+  padding:.2rem .5rem;
+  background:rgba(0,232,154,.1);
+  border:1px solid rgba(0,232,154,.25);
+  border-radius:6px;
+  font-family:var(--mono);font-size:.62rem;font-weight:700;color:var(--accent);
+  cursor:pointer;transition:.15s;
+}
+.btn-max:hover{background:rgba(0,232,154,.2);}
+
+/* ===== AMOUNT PRESETS ===== */
+.amount-presets{display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap;}
+.preset{
+  padding:.28rem .7rem;
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--border);border-radius:8px;
+  font-family:var(--mono);font-size:.67rem;
+  cursor:pointer;transition:.15s;color:var(--muted);
+}
+.preset:hover{border-color:var(--border2);color:var(--text);background:rgba(255,255,255,.07);}
+
+/* ===== ADDRESS BOX (DEPOSIT) ===== */
+.address-box{
+  background:rgba(0,0,0,.3);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:1.2rem;
+  text-align:center;
+}
+.qr-wrap{
+  width:140px;height:140px;
+  margin:0 auto .8rem;
+  background:#fff;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  padding:8px;
+}
+.qr-wrap canvas{width:100%;height:100%;}
+.dep-address{
+  font-family:var(--mono);font-size:.68rem;
+  color:var(--text);word-break:break-all;line-height:1.6;
+  padding:.6rem .8rem;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--border);border-radius:10px;
+  margin-bottom:.7rem;
+  position:relative;
+  cursor:pointer;transition:.2s;
+}
+.dep-address:hover{border-color:var(--border2);}
+.copy-hint{font-size:.62rem;color:var(--accent);margin-top:.3rem;display:block;}
+.dep-tags{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin-bottom:.8rem;}
+.dep-tag{
+  padding:.22rem .6rem;
+  border-radius:6px;font-size:.63rem;font-weight:600;
+}
+.dep-tag.warn{background:rgba(245,200,66,.1);color:var(--gold);border:1px solid rgba(245,200,66,.25);}
+.dep-tag.info{background:rgba(0,170,255,.1);color:var(--accent2);border:1px solid rgba(0,170,255,.2);}
+
+/* ===== DEPOSIT ARRIVAL ===== */
+.arrival-info{
+  margin-top:.9rem;
+  padding:.7rem 1rem;
+  background:rgba(0,232,154,.05);
+  border:1px solid rgba(0,232,154,.15);
+  border-radius:10px;
+  display:grid;grid-template-columns:1fr 1fr;gap:.5rem;
+}
+.arr-item{font-size:.7rem;}
+.arr-label{color:var(--muted);font-size:.62rem;margin-bottom:.1rem;}
+.arr-val{color:var(--text);font-family:var(--mono);font-weight:700;}
+
+/* ===== WITHDRAW BUTTON ===== */
+.btn-submit{
+  width:100%;padding:.85rem;
+  background:linear-gradient(135deg,var(--accent),#00bfaa);
+  border:none;border-radius:13px;
+  font-family:var(--display);font-size:.9rem;font-weight:800;
+  color:#060810;cursor:pointer;
+  transition:all .2s;
+  box-shadow:0 0 22px rgba(0,232,154,.35);
+  margin-top:1rem;
+}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 0 36px rgba(0,232,154,.6);}
+.btn-submit:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+/* ===== SIDE PANEL ===== */
+.side-stack{display:flex;flex-direction:column;gap:1.2rem;}
+
+/* FEE SUMMARY */
+.fee-row{display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.fee-row:last-child{border-bottom:none;}
+.fee-label{font-size:.75rem;color:var(--muted);}
+.fee-val{font-family:var(--mono);font-size:.78rem;font-weight:700;color:var(--text);}
+.fee-val.green{color:var(--accent);}
+.fee-val.red{color:var(--red);}
+.fee-val.gold{color:var(--gold);}
+.fee-divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:.4rem 0;}
+
+/* HISTORY */
+.hist-item{
+  display:flex;align-items:center;gap:.7rem;
+  padding:.7rem 0;border-bottom:1px solid rgba(255,255,255,.04);
+}
+.hist-item:last-child{border-bottom:none;}
+.hist-icon{
+  width:32px;height:32px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0;
+}
+.hist-dep{background:rgba(0,232,154,.12);}
+.hist-wit{background:rgba(255,77,106,.12);}
+.hist-info{flex:1;min-width:0;}
+.hist-name{font-size:.75rem;font-weight:600;display:flex;align-items:center;gap:.4rem;}
+.hist-sub{font-size:.64rem;color:var(--muted);margin-top:.1rem;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hist-amount{text-align:right;flex-shrink:0;}
+.hist-amt{font-family:var(--mono);font-size:.78rem;font-weight:700;}
+.hist-amt.dep{color:var(--accent);}
+.hist-amt.wit{color:var(--red);}
+.hist-status{font-size:.6rem;padding:.12rem .4rem;border-radius:4px;margin-top:.15rem;display:inline-block;}
+.s-completed{background:rgba(0,232,154,.12);color:var(--accent);}
+.s-pending{background:rgba(245,200,66,.12);color:var(--gold);}
+.s-processing{background:rgba(0,170,255,.12);color:var(--accent2);}
+
+/* NOTICE BOX */
+.notice{
+  padding:.8rem 1rem;border-radius:10px;
+  font-size:.72rem;line-height:1.65;
+  display:flex;gap:.6rem;align-items:flex-start;
+}
+.notice.warn{background:rgba(245,200,66,.07);border:1px solid rgba(245,200,66,.2);color:var(--gold);}
+.notice.info{background:rgba(0,170,255,.07);border:1px solid rgba(0,170,255,.2);color:var(--accent2);}
+.notice.danger{background:rgba(255,77,106,.07);border:1px solid rgba(255,77,106,.2);color:var(--red);}
+.notice-icon{font-size:1rem;flex-shrink:0;margin-top:.05rem;}
+
+/* ===== MODAL OVERLAY ===== */
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.75);
+  backdrop-filter:blur(8px);
+  z-index:200;
+  display:flex;align-items:center;justify-content:center;padding:1rem;
+  opacity:0;pointer-events:none;transition:.25s;
+}
+.modal-overlay.show{opacity:1;pointer-events:all;}
+.modal{
+  background:rgba(8,12,24,0.98);
+  border:1px solid var(--border2);
+  border-radius:22px;
+  padding:2rem;
+  max-width:400px;width:100%;
+  transform:scale(.93) translateY(20px);
+  transition:all .25s cubic-bezier(.34,1.56,.64,1);
+  box-shadow:0 20px 60px rgba(0,0,0,.8);
+}
+.modal-overlay.show .modal{transform:scale(1) translateY(0);}
+.modal-icon{font-size:2.8rem;text-align:center;margin-bottom:1rem;}
+.modal-title{font-family:var(--display);font-size:1.2rem;font-weight:800;text-align:center;margin-bottom:.4rem;}
+.modal-sub{font-size:.8rem;color:var(--muted);text-align:center;margin-bottom:1.5rem;line-height:1.6;}
+.modal-detail{
+  background:rgba(0,0,0,.3);border:1px solid var(--border);
+  border-radius:12px;padding:1rem;margin-bottom:1.2rem;
+}
+.mdet-row{display:flex;justify-content:space-between;align-items:center;padding:.4rem 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.mdet-row:last-child{border-bottom:none;}
+.mdet-label{font-size:.72rem;color:var(--muted);}
+.mdet-val{font-family:var(--mono);font-size:.76rem;font-weight:700;}
+.modal-progress{margin-bottom:1.5rem;}
+.prog-bar{height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;margin-top:.4rem;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;width:0;transition:width 1s ease;}
+.prog-label{display:flex;justify-content:space-between;font-size:.65rem;color:var(--muted);margin-top:.3rem;}
+.modal-btn{
+  width:100%;padding:.75rem;
+  background:linear-gradient(135deg,var(--accent),#00bfaa);
+  border:none;border-radius:12px;
+  font-family:var(--display);font-size:.88rem;font-weight:800;
+  color:#060810;cursor:pointer;transition:.2s;
+  box-shadow:0 0 18px rgba(0,232,154,.3);
+}
+.modal-btn:hover{box-shadow:0 0 30px rgba(0,232,154,.6);}
+
+/* ===== CONFIRM MODAL ===== */
+.pin-row{display:flex;gap:.5rem;justify-content:center;margin-bottom:1.2rem;}
+.pin-box{
+  width:44px;height:52px;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--border);border-radius:10px;
+  font-family:var(--mono);font-size:1.4rem;font-weight:700;text-align:center;
+  color:var(--text);outline:none;transition:.2s;
+  caret-color:var(--accent);
+}
+.pin-box:focus{border-color:var(--accent);background:rgba(0,232,154,.08);}
+
+/* ===== SECURITY BADGE ===== */
+.sec-badge{
+  display:flex;align-items:center;gap:.5rem;
+  padding:.45rem .9rem;
+  background:rgba(124,92,252,.08);border:1px solid rgba(124,92,252,.2);
+  border-radius:20px;font-size:.68rem;color:#a080ff;
+  font-family:var(--mono);
+}
+
+/* COPY TOAST */
+.toast{
+  position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);
+  background:rgba(0,232,154,.15);border:1px solid var(--accent);
+  border-radius:30px;padding:.5rem 1.2rem;
+  font-family:var(--mono);font-size:.72rem;color:var(--accent);
+  z-index:300;opacity:0;transition:.25s;pointer-events:none;
+  backdrop-filter:blur(10px);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:600px){
+  .page{padding:1.5rem 1rem 3rem;}
+  .page-title{font-size:1.35rem;}
+  .card-body{padding:1rem;}
+  .modal{padding:1.5rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <span class="logo-text">FLUXTRADE</span>
+  </div>
+  <div class="header-right">
+    <div class="balance-pill">
+      <span class="balance-label">Solde :</span>
+      <span id="balanceDisplay">$12,480.50</span>
+    </div>
+    <div class="user-avatar">👤</div>
+  </div>
+</header>
+
+<div class="page">
+  <!-- BREADCRUMB -->
+  <div class="breadcrumb">
+    <span>Accueil</span><span class="sep">›</span>
+    <span>Portefeuille</span><span class="sep">›</span>
+    <span class="crumb-active">Dépôt & Retrait</span>
+  </div>
+
+  <div class="page-title">Dépôt & Retrait Crypto</div>
+  <div class="page-sub">Gérez vos actifs numériques en toute sécurité — Simulation Fluxtrade</div>
+
+  <!-- MODE TABS -->
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="tabDeposit" onclick="switchMode('deposit')">📥 Dépôt</button>
+    <button class="mode-tab" id="tabWithdraw" onclick="switchMode('withdraw')">📤 Retrait</button>
+  </div>
+
+  <div class="main-grid">
+    <!-- LEFT PANEL -->
+    <div>
+
+      <!-- DEPOSIT PANEL -->
+      <div id="depositPanel">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">📥 Dépôt Crypto</div>
+            <div class="sec-badge">🔒 Sécurisé SSL</div>
+          </div>
+          <div class="card-body">
+            <!-- Steps -->
+            <div class="steps" id="depSteps">
+              <div class="step active" id="dstep1"><div class="step-num">1</div><span>Crypto</span></div>
+              <div class="step-line" id="dline1"></div>
+              <div class="step" id="dstep2"><div class="step-num">2</div><span>Réseau</span></div>
+              <div class="step-line" id="dline2"></div>
+              <div class="step" id="dstep3"><div class="step-num">3</div><span>Adresse</span></div>
+            </div>
+
+            <!-- Coin Select -->
+            <div class="form-section">
+              <div class="form-label">Choisir la crypto <span class="label-req">*</span></div>
+              <div class="coin-selector">
+                <div class="coin-opt selected" onclick="selectCoin(this,'BTC','₿','ci-btc','Bitcoin')">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-btc">₿</div>
+                  <div class="coin-opt-name">BTC</div>
+                  <div class="coin-opt-full">Bitcoin</div>
+                </div>
+                <div class="coin-opt" onclick="selectCoin(this,'ETH','⟠','ci-eth','Ethereum')">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-eth">⟠</div>
+                  <div class="coin-opt-name">ETH</div>
+                  <div class="coin-opt-full">Ethereum</div>
+                </div>
+                <div class="coin-opt" onclick="selectCoin(this,'USDT','₮','ci-usdt','Tether')">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-usdt">₮</div>
+                  <div class="coin-opt-name">USDT</div>
+                  <div class="coin-opt-full">Tether</div>
+                </div>
+                <div class="coin-opt" onclick="selectCoin(this,'SOL','◎','ci-sol','Solana')">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-sol">◎</div>
+                  <div class="coin-opt-name">SOL</div>
+                  <div class="coin-opt-full">Solana</div>
+                </div>
+                <div class="coin-opt" onclick="selectCoin(this,'BNB','⬡','ci-bnb','BNB Chain')">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-bnb">⬡</div>
+                  <div class="coin-opt-name">BNB</div>
+                  <div class="coin-opt-full">BNB Chain</div>
+                </div>
+                <div class="coin-opt" onclick="selectCoin(this,'MATIC','⬟','ci-matic','Polygon')">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-matic">⬟</div>
+                  <div class="coin-opt-name">MATIC</div>
+                  <div class="coin-opt-full">Polygon</div>
+                </div>
+                <div class="coin-opt" onclick="selectCoin(this,'XRP','✕','ci-xrp','Ripple')">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-xrp">✕</div>
+                  <div class="coin-opt-name">XRP</div>
+                  <div class="coin-opt-full">Ripple</div>
+                </div>
+                <div class="coin-opt" onclick="selectCoin(this,'TRX','◈','ci-trx','Tron')">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-trx">◈</div>
+                  <div class="coin-opt-name">TRX</div>
+                  <div class="coin-opt-full">Tron</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Network -->
+            <div class="form-section">
+              <div class="form-label">Sélectionner le réseau <span class="label-req">*</span></div>
+              <div class="network-pills" id="depNetworkPills"></div>
+              <div class="net-info" id="depNetInfo"></div>
+            </div>
+
+            <!-- Address Display -->
+            <div class="form-section" id="depAddressSection">
+              <div class="form-label">Votre adresse de dépôt</div>
+              <div class="address-box">
+                <div class="dep-tags">
+                  <span class="dep-tag warn">⚠️ Envoyer uniquement <span id="depCoinTag">BTC</span></span>
+                  <span class="dep-tag info" id="depNetTag">BTC Network</span>
+                </div>
+                <div class="qr-wrap"><canvas id="qrCanvas" width="124" height="124"></canvas></div>
+                <div class="dep-address" id="depAddress" onclick="copyAddress()" title="Cliquer pour copier">
+                  1A1zP1eP5QGefi2DMPTfTL5SLmv7Divf<span style="opacity:.4">Na</span>
+                  <span class="copy-hint">📋 Cliquer pour copier</span>
+                </div>
+                <div class="arrival-info">
+                  <div class="arr-item"><div class="arr-label">Dépôt minimum</div><div class="arr-val" id="depMin">0.0001 BTC</div></div>
+                  <div class="arr-item"><div class="arr-label">Confirmations</div><div class="arr-val" id="depConf">1 confirmation</div></div>
+                  <div class="arr-item"><div class="arr-label">Arrivée estimée</div><div class="arr-val" id="depEta">~10 min</div></div>
+                  <div class="arr-item"><div class="arr-label">Frais réseau</div><div class="arr-val" id="depFee">Offerts</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="notice warn">
+              <div class="notice-icon">⚠️</div>
+              <div>N'envoyez que la crypto sélectionnée sur ce réseau. Tout envoi incorrect entraînera une <strong>perte définitive de vos fonds</strong>.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WITHDRAW PANEL -->
+      <div id="withdrawPanel" style="display:none;">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">📤 Retrait Crypto</div>
+            <div class="sec-badge">🔒 2FA Activé</div>
+          </div>
+          <div class="card-body">
+            <!-- Steps -->
+            <div class="steps">
+              <div class="step active" id="wstep1"><div class="step-num">1</div><span>Crypto</span></div>
+              <div class="step-line" id="wline1"></div>
+              <div class="step" id="wstep2"><div class="step-num">2</div><span>Réseau</span></div>
+              <div class="step-line" id="wline2"></div>
+              <div class="step" id="wstep3"><div class="step-num">3</div><span>Montant</span></div>
+              <div class="step-line" id="wline3"></div>
+              <div class="step" id="wstep4"><div class="step-num">4</div><span>Confirmer</span></div>
+            </div>
+
+            <!-- Coin Select -->
+            <div class="form-section">
+              <div class="form-label">Choisir la crypto <span class="label-req">*</span></div>
+              <div class="coin-selector">
+                <div class="coin-opt selected" onclick="selectWithdrawCoin(this,'BTC','₿','ci-btc','Bitcoin',71234)">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-btc">₿</div>
+                  <div class="coin-opt-name">BTC</div>
+                  <div class="coin-opt-full">Bitcoin</div>
+                </div>
+                <div class="coin-opt" onclick="selectWithdrawCoin(this,'ETH','⟠','ci-eth','Ethereum',4012)">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-eth">⟠</div>
+                  <div class="coin-opt-name">ETH</div>
+                  <div class="coin-opt-full">Ethereum</div>
+                </div>
+                <div class="coin-opt" onclick="selectWithdrawCoin(this,'USDT','₮','ci-usdt','Tether',1)">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-usdt">₮</div>
+                  <div class="coin-opt-name">USDT</div>
+                  <div class="coin-opt-full">Tether</div>
+                </div>
+                <div class="coin-opt" onclick="selectWithdrawCoin(this,'SOL','◎','ci-sol','Solana',185)">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-sol">◎</div>
+                  <div class="coin-opt-name">SOL</div>
+                  <div class="coin-opt-full">Solana</div>
+                </div>
+                <div class="coin-opt" onclick="selectWithdrawCoin(this,'BNB','⬡','ci-bnb','BNB Chain',418)">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-bnb">⬡</div>
+                  <div class="coin-opt-name">BNB</div>
+                  <div class="coin-opt-full">BNB Chain</div>
+                </div>
+                <div class="coin-opt" onclick="selectWithdrawCoin(this,'MATIC','⬟','ci-matic','Polygon',0.89)">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-matic">⬟</div>
+                  <div class="coin-opt-name">MATIC</div>
+                  <div class="coin-opt-full">Polygon</div>
+                </div>
+                <div class="coin-opt" onclick="selectWithdrawCoin(this,'XRP','✕','ci-xrp','Ripple',0.62)">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-xrp">✕</div>
+                  <div class="coin-opt-name">XRP</div>
+                  <div class="coin-opt-full">Ripple</div>
+                </div>
+                <div class="coin-opt" onclick="selectWithdrawCoin(this,'TRX','◈','ci-trx','Tron',0.14)">
+                  <div class="check">✓</div>
+                  <div class="coin-icon-wrap ci-trx">◈</div>
+                  <div class="coin-opt-name">TRX</div>
+                  <div class="coin-opt-full">Tron</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Network -->
+            <div class="form-section">
+              <div class="form-label">Réseau de transfert <span class="label-req">*</span></div>
+              <div class="network-pills" id="witNetworkPills"></div>
+              <div class="net-info" id="witNetInfo"></div>
+            </div>
+
+            <!-- Address -->
+            <div class="form-section">
+              <div class="form-label">Adresse de destination <span class="label-req">*</span></div>
+              <div class="inp-wrap">
+                <input class="inp" id="witAddress" placeholder="Entrer l'adresse du destinataire…" style="padding-right:3.5rem;">
+                <div class="inp-suffix"><button class="btn-max" onclick="pasteAddr()">COLLER</button></div>
+              </div>
+              <div id="addrValidation" style="margin-top:.4rem;font-size:.68rem;display:none;"></div>
+            </div>
+
+            <!-- Memo (XRP/etc) -->
+            <div class="form-section" id="memoSection" style="display:none;">
+              <div class="form-label">Memo / Tag <span class="label-req">*</span></div>
+              <input class="inp" id="witMemo" placeholder="Entrer le memo ou tag (obligatoire)…">
+              <div class="notice danger" style="margin-top:.5rem;">
+                <div class="notice-icon">🚨</div>
+                <div>Le memo est <strong>obligatoire</strong> pour ce réseau. Sans memo, vos fonds seront perdus.</div>
+              </div>
+            </div>
+
+            <!-- Amount -->
+            <div class="form-section">
+              <div class="form-label">Montant à retirer <span class="label-req">*</span></div>
+              <div class="inp-wrap">
+                <input class="inp" id="witAmount" type="number" placeholder="0.00" style="padding-right:7rem;" oninput="updateFees()">
+                <div class="inp-suffix">
+                  <span class="inp-cur" id="witCurLabel">BTC</span>
+                  <button class="btn-max" onclick="setMax()">MAX</button>
+                </div>
+              </div>
+              <div class="amount-presets" id="amountPresets"></div>
+              <div style="margin-top:.5rem;font-size:.7rem;color:var(--muted);">Solde disponible : <span id="witBalance" style="color:var(--accent);font-family:var(--mono);font-weight:700;">0.17432 BTC</span></div>
+            </div>
+
+            <!-- Notice -->
+            <div class="notice info" style="margin-bottom:1rem;">
+              <div class="notice-icon">ℹ️</div>
+              <div>Les retraits sont traités dans un délai de <strong>10–30 minutes</strong>. Un email de confirmation vous sera envoyé.</div>
+            </div>
+
+            <button class="btn-submit" id="withdrawBtn" onclick="initWithdraw()">Continuer vers la confirmation →</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="side-stack">
+
+      <!-- FEE SUMMARY -->
+      <div class="card" id="feeSummaryCard">
+        <div class="card-head"><div class="card-title">💰 Récapitulatif</div></div>
+        <div class="card-body">
+          <div class="fee-row"><span class="fee-label">Crypto sélectionnée</span><span class="fee-val" id="sumCoin">Bitcoin (BTC)</span></div>
+          <div class="fee-row"><span class="fee-label">Réseau</span><span class="fee-val" id="sumNet">—</span></div>
+          <div class="fee-row" id="sumAmountRow" style="display:none;"><span class="fee-label">Montant</span><span class="fee-val" id="sumAmount">—</span></div>
+          <div class="fee-divider"></div>
+          <div class="fee-row"><span class="fee-label">Frais réseau</span><span class="fee-val gold" id="sumFee">—</span></div>
+          <div class="fee-row" id="sumReceiveRow" style="display:none;"><span class="fee-label">Vous recevrez</span><span class="fee-val green" id="sumReceive">—</span></div>
+          <div class="fee-row"><span class="fee-label">Limite min.</span><span class="fee-val" id="sumMin">—</span></div>
+          <div class="fee-row"><span class="fee-label">Limite max. 24h</span><span class="fee-val" id="sumMax">—</span></div>
+          <div class="fee-row"><span class="fee-label">Temps estimé</span><span class="fee-val" id="sumTime">—</span></div>
+        </div>
+      </div>
+
+      <!-- NOTICE -->
+      <div class="notice warn" style="border-radius:16px;">
+        <div class="notice-icon">🛡️</div>
+        <div style="font-size:.71rem;line-height:1.65;">Vérifiez toujours l'adresse et le réseau avant de confirmer. Fluxtrade ne peut pas récupérer des fonds envoyés sur un mauvais réseau.</div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">📋 Historique récent</div>
+          <span style="font-size:.65rem;color:var(--accent);cursor:pointer;font-family:var(--mono);">Tout voir →</span>
+        </div>
+        <div class="card-body" style="padding-top:.5rem;padding-bottom:.5rem;">
+          <div class="hist-item">
+            <div class="hist-icon hist-dep">📥</div>
+            <div class="hist-info">
+              <div class="hist-name">Dépôt BTC <span class="hist-status s-completed">Complété</span></div>
+              <div class="hist-sub">Bitcoin Network · il y a 2h</div>
+            </div>
+            <div class="hist-amount"><div class="hist-amt dep">+0.0452 BTC</div></div>
+          </div>
+          <div class="hist-item">
+            <div class="hist-icon hist-wit">📤</div>
+            <div class="hist-info">
+              <div class="hist-name">Retrait ETH <span class="hist-status s-completed">Complété</span></div>
+              <div class="hist-sub">ERC-20 · il y a 5h</div>
+            </div>
+            <div class="hist-amount"><div class="hist-amt wit">−1.2 ETH</div></div>
+          </div>
+          <div class="hist-item">
+            <div class="hist-icon hist-dep">📥</div>
+            <div class="hist-info">
+              <div class="hist-name">Dépôt USDT <span class="hist-status s-processing">En cours</span></div>
+              <div class="hist-sub">TRC-20 · il y a 12min</div>
+            </div>
+            <div class="hist-amount"><div class="hist-amt dep">+500 USDT</div></div>
+          </div>
+          <div class="hist-item">
+            <div class="hist-icon hist-wit">📤</div>
+            <div class="hist-info">
+              <div class="hist-name">Retrait SOL <span class="hist-status s-pending">En attente</span></div>
+              <div class="hist-sub">Solana Network · il y a 18min</div>
+            </div>
+            <div class="hist-amount"><div class="hist-amt wit">−25 SOL</div></div>
+          </div>
+          <div class="hist-item">
+            <div class="hist-icon hist-dep">📥</div>
+            <div class="hist-info">
+              <div class="hist-name">Dépôt BNB <span class="hist-status s-completed">Complété</span></div>
+              <div class="hist-sub">BSC Network · hier</div>
+            </div>
+            <div class="hist-amount"><div class="hist-amt dep">+3.5 BNB</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <div class="modal-icon">🔐</div>
+    <div class="modal-title">Confirmer le retrait</div>
+    <div class="modal-sub">Vérifiez les détails et entrez votre code PIN pour valider.</div>
+    <div class="modal-detail" id="modalDetails"></div>
+    <div class="form-label" style="margin-bottom:.5rem;">Code PIN de sécurité</div>
+    <div class="pin-row">
+      <input class="pin-box" maxlength="1" id="p1" oninput="pinNext(this,'p2')" type="password">
+      <input class="pin-box" maxlength="1" id="p2" oninput="pinNext(this,'p3')" type="password">
+      <input class="pin-box" maxlength="1" id="p3" oninput="pinNext(this,'p4')" type="password">
+      <input class="pin-box" maxlength="1" id="p4" oninput="pinNext(this,null)" type="password">
+    </div>
+    <button class="modal-btn" onclick="confirmWithdraw()">✓ Valider le retrait</button>
+    <div style="text-align:center;margin-top:.8rem;font-size:.7rem;color:var(--muted);cursor:pointer;" onclick="closeModal()">Annuler</div>
+  </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal">
+    <div class="modal-icon">✅</div>
+    <div class="modal-title" id="successTitle">Retrait initié !</div>
+    <div class="modal-sub" id="successSub">Votre transaction a été soumise avec succès sur le réseau blockchain.</div>
+    <div class="modal-detail" id="successDetails"></div>
+    <div class="modal-progress">
+      <div class="form-label">Progression de la transaction</div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+      <div class="prog-label"><span>Diffusion</span><span>Confirmation</span><span>Finalisé</span></div>
+    </div>
+    <div class="modal-detail" style="background:rgba(0,232,154,.05);border-color:rgba(0,232,154,.2);">
+      <div class="mdet-row"><span class="mdet-label">Hash TX</span><span class="mdet-val" id="txHash" style="font-size:.62rem;color:var(--accent);">0x...</span></div>
+    </div>
+    <button class="modal-btn" style="margin-top:1rem;" onclick="closeSuccessModal()">Retour au portefeuille</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA CONFIG
+// ============================================================
+const COINS = {
+  BTC:  { name:'Bitcoin',   icon:'₿', cls:'ci-btc',  price:71234, balance:0.17432, networks:['BTC'], memo:false },
+  ETH:  { name:'Ethereum',  icon:'⟠', cls:'ci-eth',  price:4012,  balance:2.341,   networks:['ERC-20','Arbitrum','Optimism'], memo:false },
+  USDT: { name:'Tether',    icon:'₮', cls:'ci-usdt', price:1,     balance:1840.5,  networks:['ERC-20','TRC-20','BEP-20','SOL','Polygon'], memo:false },
+  SOL:  { name:'Solana',    icon:'◎', cls:'ci-sol',  price:185,   balance:67.82,   networks:['SOL'], memo:false },
+  BNB:  { name:'BNB Chain', icon:'⬡', cls:'ci-bnb',  price:418,   balance:8.45,    networks:['BEP-20','BEP-2'], memo:false },
+  MATIC:{ name:'Polygon',   icon:'⬟', cls:'ci-matic',price:0.89,  balance:5420,    networks:['Polygon','ERC-20'], memo:false },
+  XRP:  { name:'Ripple',    icon:'✕', cls:'ci-xrp',  price:0.62,  balance:8200,    networks:['XRP'], memo:true },
+  TRX:  { name:'Tron',      icon:'◈', cls:'ci-trx',  price:0.14,  balance:22000,   networks:['TRC-20'], memo:false },
+};
+
+const NETWORKS = {
+  'BTC':      { label:'Bitcoin Network', fee:'0.0002 BTC',  min:'0.0001 BTC', max:'10 BTC',    time:'~10 min',  conf:'1 confirmation',  desc:'<strong>Bitcoin</strong> — Réseau natif. Frais élevés, sécurité maximale.' },
+  'ERC-20':   { label:'Ethereum ERC-20', fee:'0.003 ETH',   min:'0.01 ETH',   max:'500 ETH',   time:'~5 min',   conf:'12 confirmations', desc:'<strong>ERC-20</strong> — Réseau Ethereum standard. Compatible MetaMask, Coinbase.' },
+  'TRC-20':   { label:'Tron TRC-20',     fee:'1 USDT',      min:'10 USDT',    max:'500K USDT', time:'~2 min',   conf:'20 confirmations', desc:'<strong>TRC-20</strong> — Réseau Tron. Frais très faibles, idéal pour USDT.' },
+  'BEP-20':   { label:'BSC BEP-20',      fee:'0.0005 BNB',  min:'0.01 BNB',   max:'200 BNB',   time:'~3 min',   conf:'15 confirmations', desc:'<strong>BEP-20</strong> — Binance Smart Chain. Rapide et peu coûteux.' },
+  'BEP-2':    { label:'BNB BEP-2',       fee:'0.0001 BNB',  min:'0.005 BNB',  max:'100 BNB',   time:'~1 min',   conf:'1 confirmation',  desc:'<strong>BEP-2</strong> — Binance Chain natif. Très rapide.' },
+  'SOL':      { label:'Solana Network',  fee:'0.00025 SOL', min:'0.01 SOL',   max:'10K SOL',   time:'~30s',     conf:'32 confirmations', desc:'<strong>SOL</strong> — Réseau Solana. Ultra-rapide et quasi-gratuit.' },
+  'Polygon':  { label:'Polygon MATIC',   fee:'0.01 MATIC',  min:'1 MATIC',    max:'1M MATIC',  time:'~2 min',   conf:'256 confirmations',desc:'<strong>Polygon</strong> — Layer 2 Ethereum. Frais minimes.' },
+  'Arbitrum': { label:'Arbitrum One',    fee:'0.0008 ETH',  min:'0.005 ETH',  max:'300 ETH',   time:'~1 min',   conf:'1 confirmation',  desc:'<strong>Arbitrum</strong> — L2 Ethereum. Frais réduits, compatible EVM.' },
+  'Optimism': { label:'Optimism',        fee:'0.0005 ETH',  min:'0.005 ETH',  max:'300 ETH',   time:'~1 min',   conf:'1 confirmation',  desc:'<strong>Optimism</strong> — L2 Ethereum optimistic rollup.' },
+  'XRP':      { label:'XRP Ledger',      fee:'0.00001 XRP', min:'20 XRP',     max:'1M XRP',    time:'~4s',      conf:'1 confirmation',  desc:'<strong>XRP Ledger</strong> — Ultra-rapide. Memo obligatoire pour les exchanges.' },
+};
+
+const DEP_ADDRESSES = {
+  BTC:  '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+  ETH:  '0x742d35Cc6634C0532925a3b8D4C9B8a3eE3A1c8',
+  USDT: '0x742d35Cc6634C0532925a3b8D4C9B8a3eE3A1c8',
+  SOL:  'FxEmQVg3o4PsTMqECEBhRSvSd1e5XWqMsYmm6nPk3UZb',
+  BNB:  'bnb1grpf0955h0ykzq3ar5nmum7y6gdfl6lxfn46h2',
+  MATIC:'0x742d35Cc6634C0532925a3b8D4C9B8a3eE3A1c8',
+  XRP:  'rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY',
+  TRX:  'TJDENsfBJs4RFETt1X1uyowB9HZzACjUkU',
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  mode: 'deposit',
+  depCoin: 'BTC', depNet: null,
+  witCoin: 'BTC', witNet: null,
+  witPrice: 71234,
+};
+
+// ============================================================
+// MODE SWITCH
+// ============================================================
+function switchMode(m) {
+  state.mode = m;
+  document.getElementById('depositPanel').style.display = m==='deposit'?'block':'none';
+  document.getElementById('withdrawPanel').style.display = m==='withdraw'?'block':'none';
+  document.getElementById('tabDeposit').classList.toggle('active', m==='deposit');
+  document.getElementById('tabWithdraw').classList.toggle('active', m==='withdraw');
+  document.getElementById('sumAmountRow').style.display = m==='withdraw'?'flex':'none';
+  document.getElementById('sumReceiveRow').style.display = m==='withdraw'?'flex':'none';
+  if(m==='deposit') { state.depNet=null; renderDepNetworks(); }
+  else { state.witNet=null; renderWitNetworks(); }
+}
+
+// ============================================================
+// COIN SELECTION — DEPOSIT
+// ============================================================
+function selectCoin(el, sym, icon, cls, name) {
+  document.querySelectorAll('#depositPanel .coin-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  state.depCoin = sym;
+  state.depNet = null;
+  document.getElementById('depCoinTag').textContent = sym;
+  document.getElementById('sumCoin').textContent = name+' ('+sym+')';
+  updateDepAddress();
+  renderDepNetworks();
+}
+
+function renderDepNetworks() {
+  const coin = COINS[state.depCoin];
+  const container = document.getElementById('depNetworkPills');
+  container.innerHTML = coin.networks.map(n=>`
+    <div class="net-pill${state.depNet===n?' selected':''}" onclick="selectDepNet('${n}')">${n}</div>
+  `).join('');
+  if(!state.depNet && coin.networks.length>0) selectDepNet(coin.networks[0]);
+}
+
+function selectDepNet(n) {
+  state.depNet = n;
+  document.querySelectorAll('#depositPanel .net-pill').forEach(p=>{
+    p.classList.toggle('selected', p.textContent===n);
+  });
+  const net = NETWORKS[n];
+  const info = document.getElementById('depNetInfo');
+  info.innerHTML = net.desc + `<br>⏱ Délai estimé : <strong>${net.time}</strong> · Confirmations requises : <strong>${net.conf}</strong>`;
+  info.classList.add('show');
+  document.getElementById('depNetTag').textContent = net.label;
+  document.getElementById('depMin').textContent = net.min;
+  document.getElementById('depConf').textContent = net.conf;
+  document.getElementById('depEta').textContent = net.time;
+  document.getElementById('sumNet').textContent = net.label;
+  document.getElementById('sumFee').textContent = 'Offerts par Fluxtrade';
+  document.getElementById('sumMin').textContent = net.min;
+  document.getElementById('sumMax').textContent = net.max;
+  document.getElementById('sumTime').textContent = net.time;
+  updateDepAddress();
+  setDepSteps(3);
+}
+
+function updateDepAddress() {
+  const addr = DEP_ADDRESSES[state.depCoin] || '—';
+  document.getElementById('depAddress').childNodes[0].textContent = addr;
+  drawQR(addr);
+}
+
+function setDepSteps(active) {
+  for(let i=1;i<=3;i++) {
+    const s=document.getElementById('dstep'+i);
+    const l=document.getElementById('dline'+i);
+    s.className='step'+(i<active?' done':i===active?' active':'');
+    if(l) l.className='step-line'+(i<active?' done':'');
+  }
+}
+
+// ============================================================
+// COIN SELECTION — WITHDRAW
+// ============================================================
+function selectWithdrawCoin(el, sym, icon, cls, name, price) {
+  document.querySelectorAll('#withdrawPanel .coin-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  state.witCoin = sym; state.witPrice = price;
+  document.getElementById('witCurLabel').textContent = sym;
+  document.getElementById('sumCoin').textContent = name+' ('+sym+')';
+  const coin = COINS[sym];
+  document.getElementById('witBalance').textContent = coin.balance.toLocaleString()+' '+sym;
+  state.witNet = null;
+  renderWitNetworks();
+  buildPresets(sym, coin.balance, price);
+  document.getElementById('memoSection').style.display = coin.memo ? 'block' : 'none';
+  document.getElementById('witAmount').value = '';
+  updateFees();
+}
+
+function renderWitNetworks() {
+  const coin = COINS[state.witCoin];
+  const container = document.getElementById('witNetworkPills');
+  container.innerHTML = coin.networks.map(n=>`
+    <div class="net-pill${state.witNet===n?' selected':''}" onclick="selectWitNet('${n}')">${n}</div>
+  `).join('');
+  if(!state.witNet && coin.networks.length>0) selectWitNet(coin.networks[0]);
+}
+
+function selectWitNet(n) {
+  state.witNet = n;
+  document.querySelectorAll('#withdrawPanel .net-pill').forEach(p=>{
+    p.classList.toggle('selected', p.textContent===n);
+  });
+  const net = NETWORKS[n];
+  const info = document.getElementById('witNetInfo');
+  info.innerHTML = net.desc + `<br>⏱ Délai : <strong>${net.time}</strong> · Frais réseau : <strong>${net.fee}</strong>`;
+  info.classList.add('show');
+  document.getElementById('sumNet').textContent = net.label;
+  document.getElementById('sumFee').textContent = net.fee;
+  document.getElementById('sumMin').textContent = net.min;
+  document.getElementById('sumMax').textContent = net.max;
+  document.getElementById('sumTime').textContent = net.time;
+  updateFees();
+}
+
+function buildPresets(sym, bal, price) {
+  const presets = [
+    {label:'25%', val:(bal*0.25)},
+    {label:'50%', val:(bal*0.5)},
+    {label:'75%', val:(bal*0.75)},
+    {label:'MAX', val:bal},
+  ];
+  document.getElementById('amountPresets').innerHTML = presets.map(p=>
+    `<div class="preset" onclick="setAmount(${p.val.toFixed(6)})">${p.label} (~$${(p.val*price).toLocaleString('fr',{maximumFractionDigits:0})})</div>`
+  ).join('');
+}
+
+function setAmount(v) {
+  document.getElementById('witAmount').value = parseFloat(v).toFixed(6);
+  updateFees();
+}
+
+function setMax() {
+  setAmount(COINS[state.witCoin].balance);
+}
+
+function updateFees() {
+  const amt = parseFloat(document.getElementById('witAmount').value)||0;
+  const price = state.witPrice;
+  const usd = (amt*price).toLocaleString('fr',{maximumFractionDigits:2});
+  if(amt>0) {
+    document.getElementById('sumAmount').textContent = `${amt} ${state.witCoin} ≈ $${usd}`;
+    document.getElementById('sumAmountRow').style.display='flex';
+    const net = state.witNet ? NETWORKS[state.witNet] : null;
+    if(net) {
+      const feeAmt = parseFloat(net.fee)||0.001;
+      const receive = Math.max(0, amt-0.001);
+      document.getElementById('sumReceive').textContent = `${receive.toFixed(6)} ${state.witCoin}`;
+      document.getElementById('sumReceiveRow').style.display='flex';
+    }
+  } else {
+    document.getElementById('sumAmountRow').style.display='none';
+    document.getElementById('sumReceiveRow').style.display='none';
+  }
+  validateAddress();
+}
+
+function validateAddress() {
+  const addr = document.getElementById('witAddress').value.trim();
+  const el = document.getElementById('addrValidation');
+  if(!addr) { el.style.display='none'; return; }
+  el.style.display='block';
+  const valid = addr.length > 20;
+  el.innerHTML = valid
+    ? '<span style="color:var(--accent);">✓ Adresse valide</span>'
+    : '<span style="color:var(--red);">✗ Format d\'adresse invalide</span>';
+}
+
+document.getElementById('witAddress').addEventListener('input', validateAddress);
+
+function pasteAddr() {
+  navigator.clipboard.readText().then(t=>{
+    document.getElementById('witAddress').value = t;
+    validateAddress();
+  }).catch(()=>{
+    document.getElementById('witAddress').value = DEP_ADDRESSES[state.witCoin];
+    validateAddress();
+    showToast('Adresse collée (simulation)');
+  });
+}
+
+// ============================================================
+// WITHDRAW FLOW
+// ============================================================
+function initWithdraw() {
+  const addr = document.getElementById('witAddress').value.trim();
+  const amt = parseFloat(document.getElementById('witAmount').value)||0;
+  if(!addr) { showToast('⚠️ Entrez une adresse de destination'); return; }
+  if(!amt || amt<=0) { showToast('⚠️ Entrez un montant valide'); return; }
+  if(!state.witNet) { showToast('⚠️ Sélectionnez un réseau'); return; }
+  const net = NETWORKS[state.witNet];
+  const coin = COINS[state.witCoin];
+  document.getElementById('modalDetails').innerHTML = `
+    <div class="mdet-row"><span class="mdet-label">Crypto</span><span class="mdet-val">${state.witCoin}</span></div>
+    <div class="mdet-row"><span class="mdet-label">Réseau</span><span class="mdet-val">${net.label}</span></div>
+    <div class="mdet-row"><span class="mdet-label">Montant</span><span class="mdet-val" style="color:var(--red);">−${amt} ${state.witCoin}</span></div>
+    <div class="mdet-row"><span class="mdet-label">Frais</span><span class="mdet-val" style="color:var(--gold);">${net.fee}</span></div>
+    <div class="mdet-row"><span class="mdet-label">Destinataire</span><span class="mdet-val" style="font-size:.65rem;">${addr.substring(0,14)}…${addr.substring(addr.length-8)}</span></div>
+    <div class="mdet-row"><span class="mdet-label">Délai estimé</span><span class="mdet-val">${net.time}</span></div>
+  `;
+  document.getElementById('confirmModal').classList.add('show');
+  document.getElementById('p1').focus();
+}
+
+function pinNext(el, nextId) {
+  if(el.value && nextId) document.getElementById(nextId).focus();
+}
+
+function closeModal() {
+  document.getElementById('confirmModal').classList.remove('show');
+  ['p1','p2','p3','p4'].forEach(id=>document.getElementById(id).value='');
+}
+
+function confirmWithdraw() {
+  const pin = ['p1','p2','p3','p4'].map(id=>document.getElementById(id).value).join('');
+  if(pin.length<4) { showToast('⚠️ Entrez votre code PIN complet'); return; }
+  closeModal();
+  const amt = parseFloat(document.getElementById('witAmount').value)||0;
+  const net = NETWORKS[state.witNet];
+  const hash = '0x'+Array.from({length:64},()=>Math.floor(Math.random()*16).toString(16)).join('');
+  document.getElementById('successTitle').textContent = 'Retrait initié !';
+  document.getElementById('successSub').textContent = `Votre retrait de ${amt} ${state.witCoin} a été soumis sur le réseau.`;
+  document.getElementById('successDetails').innerHTML = `
+    <div class="mdet-row"><span class="mdet-label">Statut</span><span class="mdet-val" style="color:var(--accent);">✓ Diffusé</span></div>
+    <div class="mdet-row"><span class="mdet-label">Réseau</span><span class="mdet-val">${net.label}</span></div>
+    <div class="mdet-row"><span class="mdet-label">Temps estimé</span><span class="mdet-val">${net.time}</span></div>
+  `;
+  document.getElementById('txHash').textContent = hash.substring(0,20)+'…';
+  document.getElementById('successModal').classList.add('show');
+  // Progress animation
+  setTimeout(()=>{document.getElementById('progFill').style.width='35%';},300);
+  setTimeout(()=>{document.getElementById('progFill').style.width='70%';},1800);
+  setTimeout(()=>{document.getElementById('progFill').style.width='100%';},3500);
+  // Update balance
+  const coin = COINS[state.witCoin];
+  coin.balance = Math.max(0, coin.balance - amt);
+  document.getElementById('witBalance').textContent = coin.balance.toFixed(6)+' '+state.witCoin;
+}
+
+function closeSuccessModal() {
+  document.getElementById('successModal').classList.remove('show');
+  document.getElementById('progFill').style.width='0';
+  document.getElementById('witAmount').value='';
+  document.getElementById('witAddress').value='';
+  updateFees();
+}
+
+// ============================================================
+// QR CODE (pure canvas, no lib)
+// ============================================================
+function drawQR(addr) {
+  const canvas = document.getElementById('qrCanvas');
+  const ctx = canvas.getContext('2d');
+  const size = 124;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,size,size);
+  ctx.fillStyle = '#000';
+  const s=5;
+  // generate deterministic-ish pattern from addr
+  for(let y=0;y<size;y+=s) for(let x=0;x<size;x+=s) {
+    const ci = ((x/s)+(y/s)*Math.ceil(size/s)) % addr.length;
+    const ch = addr.charCodeAt(ci) + x*3 + y*7;
+    if(ch%3===0) { ctx.fillRect(x,y,s,s); }
+  }
+  // Corner squares
+  [[4,4],[size-28,4],[4,size-28]].forEach(([cx,cy])=>{
+    ctx.fillStyle='#fff'; ctx.fillRect(cx-2,cy-2,26,26);
+    ctx.fillStyle='#000'; ctx.fillRect(cx,cy,22,22);
+    ctx.fillStyle='#fff'; ctx.fillRect(cx+3,cy+3,14,14);
+    ctx.fillStyle='#000'; ctx.fillRect(cx+5,cy+5,10,10);
+  });
+  ctx.fillStyle='#fff'; ctx.fillRect(size/2-20,size/2-12,40,24);
+  ctx.fillStyle='#000'; ctx.font='bold 7px Space Mono,monospace';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('FLUXTRADE', size/2, size/2);
+}
+
+// ============================================================
+// COPY ADDRESS
+// ============================================================
+function copyAddress() {
+  const addr = DEP_ADDRESSES[state.depCoin];
+  navigator.clipboard.writeText(addr).catch(()=>{});
+  showToast('📋 Adresse copiée !');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderDepNetworks();
+renderWitNetworks();
+buildPresets('BTC', COINS.BTC.balance, COINS.BTC.price);
+</script>
+</body>
+</html>

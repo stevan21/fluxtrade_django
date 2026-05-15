@@ -1,0 +1,619 @@
+{% extends "trading/base.html" %}
+{% block title %}Admin Panel — FluxTrade{% endblock %}
+{% block extra_head %}
+<style>
+html, body { height: 100%; }
+.admin-layout { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 240px; background: #151a24; display: flex; flex-direction: column; align-items: stretch;
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 300; box-shadow: 2px 0 24px #0002;
+  transition: transform 0.3s cubic-bezier(0.25,1,0.5,1);
+}
+.sidebar .logo { font-size: 1.5rem; font-weight: 900; color: #3b8bff; text-align: center; padding: 32px 0 18px; border-bottom: 1px solid #2226; margin-bottom: 18px; }
+.sidebar nav { display: flex; flex-direction: column; gap: 2px; }
+.sidebar nav a { color: #8b90a7; text-decoration: none; font-weight: 700; padding: 16px 32px; border-left: 4px solid transparent; transition: all 0.2s; font-size: 1.08rem; display: flex; align-items: center; gap: 14px; }
+.sidebar nav a.active, .sidebar nav a:hover { background: #1a2130; color: #26d87c; border-left-color: #3b8bff; }
+.sidebar .sidebar-footer { margin-top: auto; padding: 24px; text-align: center; color: #8b90a7; font-size: 0.95rem; opacity: 0.7; }
+.main-content { margin-left: 240px; flex: 1; min-width: 0; background: var(--bg); }
+.admin-header { background: #181e2b; border-bottom: 1px solid #2226; padding: 22px 36px; display: flex; align-items: center; justify-content: space-between; }
+.admin-header .header-title { font-size: 1.3rem; font-weight: 800; color: #3b8bff; }
+.panel-container { max-width: 1200px; margin: 32px auto; padding: 0 24px; width: 100%; }
+.panel-section { background: #181e2b; border-radius: 18px; box-shadow: 0 8px 40px rgba(38,216,124,0.10); padding: 32px; margin-bottom: 32px; border: 1px solid #2226; }
+.panel-section h2 { margin: 0 0 18px; font-size: 1.4rem; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; min-width: 480px; }
+th, td { padding: 12px 8px; text-align: left; }
+th { background: #232a3a; color: #3b8bff; font-size: 0.9rem; white-space: nowrap; }
+tr { border-bottom: 1px solid #232a3a; }
+tr:last-child { border-bottom: none; }
+td { font-size: 0.88rem; }
+.btn-edit { background: #3b8bff; color: #fff; border: none; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
+.btn-add-money { background: #26d87c; color: #000; border: none; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
+.btn-delete { background: #f03e5e; color: #fff; border: none; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.edit-form { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.edit-form input, .edit-form select { padding: 10px 12px; border-radius: 8px; border: 1px solid #3b8bff44; background: #232a3a; color: #e8eaf2; font-size: 1rem; font-family: 'JetBrains Mono', monospace; }
+.edit-form label { font-size: 0.98rem; color: #8b90a7; font-weight: 700; }
+.form-actions { display: flex; gap: 10px; margin-top: 8px; }
+.form-actions button { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: 700; font-size: 1rem; cursor: pointer; font-family: var(--font); }
+.success-msg { color: #26d87c; font-size: 0.98rem; margin-top: 8px; }
+.error-msg { color: #f03e5e; font-size: 0.98rem; margin-top: 8px; }
+.badge-admin { background: #3b8bff22; color: #3b8bff; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.badge-trader { background: #26d87c22; color: #26d87c; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.badge-support { background: #f5c84222; color: #f5c842; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.badge-win { background: #26d87c22; color: #26d87c; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+.badge-loss { background: #f03e5e22; color: #f03e5e; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+.badge-pending { background: #f5c84222; color: #f5c842; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+.log-list { font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; color: #8b90a7; background: #232a3a; padding: 18px 12px; border-radius: 10px; max-height: 300px; overflow-y: auto; }
+.log-entry { padding: 3px 0; border-bottom: 1px solid #2226; }
+/* Hamburger btn */
+.hamburger-admin { display: none; background: none; border: none; color: #3b8bff; font-size: 1.3rem; cursor: pointer; padding: 4px 8px; }
+/* Sidebar overlay backdrop */
+.admin-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 290; backdrop-filter: blur(2px); }
+.admin-backdrop.active { display: block; }
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.mobile-open { transform: translateX(0); }
+  .sidebar nav a { padding: 16px 24px; }
+  .main-content { margin-left: 0; }
+  .hamburger-admin { display: inline-flex; align-items: center; }
+  .admin-header { padding: 16px 16px; gap: 12px; }
+}
+@media (max-width: 600px) {
+  .panel-section { padding: 16px 12px; border-radius: 12px; }
+  .panel-section h2 { font-size: 1.1rem; }
+  .admin-header { padding: 12px 10px; }
+  .admin-header .header-title { font-size: 1rem; }
+  .panel-container { padding: 0 8px; margin: 16px auto; }
+  .edit-form input, .edit-form select { font-size: 0.9rem; padding: 9px 10px; }
+  th, td { padding: 10px 6px; font-size: 0.8rem; }
+  .log-list { font-size: 0.8rem; padding: 12px 8px; }
+  .btn-edit, .btn-add-money, .btn-delete { padding: 5px 10px; font-size: 0.8rem; }
+  .logout-text { display: none; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-backdrop" id="adminBackdrop" onclick="closeMobileAdminSidebar()"></div>
+<div class="admin-layout">
+  <aside class="sidebar" id="adminSidebar">
+    <div class="logo"><i class="fas fa-bolt"></i></div>
+    <nav>
+      <a href="#users" class="nav-link active" data-panel="users"><i class="fas fa-users"></i> <span>Utilisateurs</span></a>
+      <a href="#assets" class="nav-link" data-panel="assets"><i class="fas fa-coins"></i> <span>Actifs</span></a>
+      <a href="#orders" class="nav-link" data-panel="orders"><i class="fas fa-list"></i> <span>Ordres</span></a>
+      <a href="#deposits" class="nav-link" data-panel="deposits"><i class="fas fa-wallet"></i> <span>Dépôts</span></a>
+      <a href="#requests" class="nav-link" data-panel="requests"><i class="fas fa-inbox"></i> <span>Demandes</span></a>
+      <a href="#stats" class="nav-link" data-panel="stats"><i class="fas fa-chart-bar"></i> <span>Statistiques</span></a>
+      <a href="#logs" class="nav-link" data-panel="logs"><i class="fas fa-clipboard-list"></i> <span>Logs</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="{% url 'dashboard' %}" style="color:#8b90a7;text-decoration:none;font-size:0.9rem;"><i class="fas fa-arrow-left"></i> <span>Retour</span></a>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="admin-header">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="hamburger-admin" onclick="toggleAdminSidebar()" title="Menu"><i class="fas fa-bars"></i></button>
+        <div class="header-title" id="panelTitle"><i class="fas fa-users"></i> Gestion des utilisateurs</div>
+      </div>
+      <a href="{% url 'logout' %}" style="color:#8b90a7;text-decoration:none;font-size:0.9rem;white-space:nowrap"><i class="fas fa-sign-out-alt"></i> <span class="logout-text">Déconnexion</span></a>
+    </div>
+    <div class="panel-container">
+
+      <!-- USERS -->
+      <section class="panel-section" id="panel-users">
+        <h2><i class="fas fa-users" style="color:#3b8bff"></i> Utilisateurs</h2>
+        <div class="table-scroll">
+          <table id="usersTable">
+            <thead><tr><th>Email</th><th>Nom</th><th>Téléphone</th><th>Rôle</th><th>Réel</th><th>Démo</th><th>Actions</th></tr></thead>
+            <tbody id="usersTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ASSETS -->
+      <section class="panel-section" id="panel-assets" style="display:none;">
+        <h2><i class="fas fa-coins" style="color:#26d87c"></i> Actifs</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Symbole</th><th>Nom</th><th>Prix</th><th>Payout</th><th>Catégorie</th><th>Actions</th></tr></thead>
+            <tbody id="assetsTbody"></tbody>
+          </table>
+        </div>
+        <form class="edit-form" id="addAssetForm" style="margin-top:24px;max-width:500px;">
+          {% csrf_token %}
+          <label>Ajouter un actif</label>
+          <input type="text" name="symbol" placeholder="Symbole (BTC)" required>
+          <input type="text" name="name" placeholder="Nom (Bitcoin)" required>
+          <input type="number" name="price" placeholder="Prix" min="0" step="any" required>
+          <input type="number" name="payout_percent" placeholder="Payout % (85)" min="1" max="99" value="85" required>
+          <select name="category">
+            <option value="crypto">Crypto</option>
+            <option value="forex">Forex</option>
+            <option value="stocks">Actions</option>
+            <option value="commodities">Matières premières</option>
+          </select>
+          <div class="form-actions">
+            <button type="submit" class="btn-add-money">Ajouter</button>
+          </div>
+          <div id="assetMsg"></div>
+        </form>
+      </section>
+
+      <!-- ORDERS -->
+      <section class="panel-section" id="panel-orders" style="display:none;">
+        <h2><i class="fas fa-list" style="color:#f5c842"></i> Ordres</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>ID</th><th>Utilisateur</th><th>Actif</th><th>Direction</th><th>Montant</th><th>Compte</th><th>Statut</th><th>Profit</th><th>Date</th></tr></thead>
+            <tbody id="ordersTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- DEPOSITS -->
+      <section class="panel-section" id="panel-deposits" style="display:none;">
+        <h2><i class="fas fa-wallet" style="color:#26d87c"></i> Ajout / Retrait manuel</h2>
+        <form class="edit-form" id="depositForm" style="max-width:420px;">
+          {% csrf_token %}
+          <label for="depUserId">Utilisateur</label>
+          <select id="depUserId"></select>
+          <label>Opération</label>
+          <select id="depOp">
+            <option value="add">+ Ajouter</option>
+            <option value="sub">− Retirer</option>
+          </select>
+          <label>Compte</label>
+          <select id="depAccount">
+            <option value="real">Réel</option>
+            <option value="demo">Démo</option>
+          </select>
+          <label for="depAmount">Montant ($)</label>
+          <input type="number" id="depAmount" min="1" step="0.01" placeholder="Montant" required>
+          <div class="form-actions">
+            <button type="submit" class="btn-add-money">Valider</button>
+          </div>
+          <div id="depMsg"></div>
+        </form>
+      </section>
+
+      <!-- LOGS -->
+      <section class="panel-section" id="panel-logs" style="display:none;">
+        <h2><i class="fas fa-clipboard-list" style="color:#8b90a7"></i> Logs d'activité</h2>
+        <div class="log-list" id="logsList"></div>
+      </section>
+
+      <!-- STATS -->
+      <section class="panel-section" id="panel-stats" style="display:none;">
+        <h2><i class="fas fa-chart-bar" style="color:#a78bfa"></i> Statistiques par pays</h2>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:24px" id="statsCards"></div>
+        <div id="statsCountries"></div>
+      </section>
+
+      <!-- REQUESTS -->
+      <section class="panel-section" id="panel-requests" style="display:none;">
+        <h2><i class="fas fa-inbox" style="color:#f59e0b"></i> Demandes de dépôt &amp; retrait clients</h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+          <button class="btn-edit" onclick="loadRequests('all')" id="reqFilterAll">Toutes</button>
+          <button class="btn-edit" onclick="loadRequests('pending')" id="reqFilterPending">En attente</button>
+          <button class="btn-edit" onclick="loadRequests('approved')" id="reqFilterApproved">Approuvées</button>
+          <button class="btn-edit" onclick="loadRequests('rejected')" id="reqFilterRejected">Rejetées</button>
+          <button class="btn-edit" onclick="loadRequests('deposit')" id="reqFilterDeposit">Dépôts</button>
+          <button class="btn-edit" onclick="loadRequests('withdrawal')" id="reqFilterWithdrawal">Retraits</button>
+        </div>
+        <div class="table-scroll">
+          <table id="requestsTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Client</th>
+                <th>Type</th>
+                <th>Crypto</th>
+                <th>Réseau</th>
+                <th>Montant</th>
+                <th>Adresse destination</th>
+                <th>Memo</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="requestsTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- EDIT USER MODAL -->
+<div class="overlay" id="editUserModal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal" style="background:#181e2b;border:1px solid #3b8bff33;border-radius:18px;width:90%;max-width:420px;padding:28px;">
+    <h3 style="margin:0 0 18px;color:#3b8bff;">Modifier l'utilisateur</h3>
+    <div class="edit-form" id="editUserForm">
+      <input type="hidden" id="editUserId">
+      <label>Nom complet</label>
+      <input type="text" id="editUserName">
+      <label>Email</label>
+      <input type="email" id="editUserEmail">
+      <label>Rôle</label>
+      <select id="editUserRole">
+        <option value="admin">Admin</option>
+        <option value="trader">Trader</option>
+        <option value="support">Support</option>
+      </select>
+      <div class="form-actions">
+        <button class="btn-edit" onclick="saveEditUser()">Enregistrer</button>
+        <button onclick="document.getElementById('editUserModal').classList.remove('show')" style="background:#232a3a;color:#8b90a7;">Annuler</button>
+      </div>
+      <div id="editUserMsg"></div>
+    </div>
+  </div>
+</div>
+
+<style>
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); z-index: 1000; display: none; align-items: center; justify-content: center; }
+.overlay.show { display: flex; }
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const CSRF = '{{ csrf_token }}';
+
+// ── Mobile sidebar ────────────────────────────────────────
+function toggleAdminSidebar() {
+  const sidebar = document.getElementById('adminSidebar');
+  const backdrop = document.getElementById('adminBackdrop');
+  const isOpen = sidebar.classList.toggle('mobile-open');
+  backdrop.classList.toggle('active', isOpen);
+}
+function closeMobileAdminSidebar() {
+  document.getElementById('adminSidebar').classList.remove('mobile-open');
+  document.getElementById('adminBackdrop').classList.remove('active');
+}
+let allUsers = [];
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+const panelTitles = {
+  users: '<i class="fas fa-users"></i> Gestion des utilisateurs',
+  assets: '<i class="fas fa-coins"></i> Gestion des actifs',
+  orders: '<i class="fas fa-list"></i> Ordres',
+  deposits: '<i class="fas fa-wallet"></i> Dépôts',
+  requests: '<i class="fas fa-inbox"></i> Demandes clients',
+  stats: '<i class="fas fa-chart-bar"></i> Statistiques',
+  logs: '<i class="fas fa-clipboard-list"></i> Logs',
+};
+function showPanel(panel) {
+  document.querySelectorAll('.panel-section').forEach(s => s.style.display = 'none');
+  const el = document.getElementById('panel-' + panel);
+  if (el) el.style.display = 'block';
+  document.querySelectorAll('.nav-link').forEach(a => a.classList.remove('active'));
+  const nav = document.querySelector(`.nav-link[data-panel="${panel}"]`);
+  if (nav) nav.classList.add('active');
+  document.getElementById('panelTitle').innerHTML = panelTitles[panel] || panel;
+  if (panel === 'users') loadUsers();
+  if (panel === 'assets') loadAssets();
+  if (panel === 'orders') loadOrders();
+  if (panel === 'deposits') { loadUsersForDeposit(); }
+  if (panel === 'stats') loadStats();
+  if (panel === 'logs') loadLogs();
+  if (panel === 'requests') loadRequests('all');
+}
+
+document.querySelectorAll('.nav-link').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    showPanel(a.dataset.panel);
+    closeMobileAdminSidebar();
+  });
+});
+
+// ── Users ─────────────────────────────────────────────────────────────────
+async function loadUsers() {
+  const res = await fetch('/api/admin/users/');
+  const data = await res.json();
+  allUsers = data.users;
+  const tbody = document.getElementById('usersTbody');
+  tbody.innerHTML = allUsers.map(u => `
+    <tr>
+      <td>${u.email}</td>
+      <td>${u.name}</td>
+      <td style="font-family:var(--mono);font-size:0.88rem;color:#8b90a7">${u.phone || '<span style="color:#4a5270">—</span>'}</td>
+      <td><span class="badge-${u.role}">${u.role}</span></td>
+      <td style="font-family:var(--mono)">$${parseFloat(u.balance_real).toLocaleString('fr-FR',{maximumFractionDigits:2})}</td>
+      <td style="font-family:var(--mono)">$${parseFloat(u.balance_demo).toLocaleString('fr-FR',{maximumFractionDigits:2})}</td>
+      <td class="actions">
+        <button class="btn-edit" onclick="openEditUser(${u.id})"><i class="fas fa-edit"></i></button>
+        <button class="btn-add-money" onclick="openDepositForUser(${u.id})"><i class="fas fa-wallet"></i></button>
+        <button class="btn-delete" onclick="deleteUser(${u.id}, '${u.name}')"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openEditUser(id) {
+  const u = allUsers.find(x => x.id === id);
+  if (!u) return;
+  document.getElementById('editUserId').value = id;
+  document.getElementById('editUserName').value = u.name;
+  document.getElementById('editUserEmail').value = u.email;
+  document.getElementById('editUserRole').value = u.role;
+  document.getElementById('editUserMsg').textContent = '';
+  document.getElementById('editUserModal').classList.add('show');
+}
+
+async function saveEditUser() {
+  const id = parseInt(document.getElementById('editUserId').value);
+  const name = document.getElementById('editUserName').value.trim();
+  const email = document.getElementById('editUserEmail').value.trim();
+  const role = document.getElementById('editUserRole').value;
+  const msg = document.getElementById('editUserMsg');
+  const res = await fetch('/api/admin/users/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+    body: JSON.stringify({ action: 'edit', id, name, email, role })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    msg.className = 'success-msg';
+    msg.textContent = 'Modifié avec succès.';
+    setTimeout(() => { document.getElementById('editUserModal').classList.remove('show'); loadUsers(); }, 800);
+  } else {
+    msg.className = 'error-msg';
+    msg.textContent = data.error || 'Erreur.';
+  }
+}
+
+async function deleteUser(id, name) {
+  if (!confirm(`Supprimer ${name} ?`)) return;
+  const res = await fetch('/api/admin/users/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+    body: JSON.stringify({ action: 'delete', id })
+  });
+  const data = await res.json();
+  if (data.ok) loadUsers();
+}
+
+function openDepositForUser(id) {
+  showPanel('deposits');
+  setTimeout(() => { document.getElementById('depUserId').value = id; }, 100);
+}
+
+// ── Assets ─────────────────────────────────────────────────────────────────
+async function loadAssets() {
+  const res = await fetch('/api/assets/');
+  const data = await res.json();
+  const tbody = document.getElementById('assetsTbody');
+  tbody.innerHTML = data.assets.map(a => `
+    <tr>
+      <td><strong>${a.symbol}</strong></td>
+      <td>${a.name}</td>
+      <td style="font-family:var(--mono)">$${parseFloat(a.price).toLocaleString('fr-FR',{maximumFractionDigits:8})}</td>
+      <td style="color:#26d87c;font-weight:700">${a.payout_percent}%</td>
+      <td>${a.category}</td>
+      <td><button class="btn-delete" onclick="deleteAsset(${a.id},'${a.symbol}')"><i class="fas fa-trash"></i></button></td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('addAssetForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target;
+  const fd = new FormData(form);
+  const msg = document.getElementById('assetMsg');
+  const res = await fetch('/api/admin/asset/add/', { method: 'POST', body: fd, headers: {'X-CSRFToken': CSRF} });
+  const data = await res.json();
+  if (data.error) { msg.className = 'error-msg'; msg.textContent = data.error; }
+  else { msg.className = 'success-msg'; msg.textContent = `Actif ${data.symbol} ajouté !`; form.reset(); loadAssets(); }
+});
+
+async function deleteAsset(id, symbol) {
+  if (!confirm(`Supprimer ${symbol} ?`)) return;
+  await fetch(`/api/admin/asset/${id}/delete/`, { method: 'POST', headers: {'X-CSRFToken': CSRF} });
+  loadAssets();
+}
+
+// ── Orders ─────────────────────────────────────────────────────────────────
+async function loadOrders() {
+  const res = await fetch('/api/admin/orders/');
+  const data = await res.json();
+  const tbody = document.getElementById('ordersTbody');
+  tbody.innerHTML = data.orders.map(o => `
+    <tr>
+      <td>${o.id}</td>
+      <td style="font-size:0.85rem">${o.user__email}</td>
+      <td><strong>${o.asset__symbol}</strong></td>
+      <td>${o.direction === 'up' ? '<span style="color:#26d87c">▲ Hausse</span>' : '<span style="color:#f03e5e">▼ Baisse</span>'}</td>
+      <td style="font-family:var(--mono)">$${parseFloat(o.amount).toFixed(2)}</td>
+      <td>${o.account_type}</td>
+      <td><span class="badge-${o.result}">${o.result}</span></td>
+      <td style="font-family:var(--mono);${o.result==='win'?'color:#26d87c':o.result==='loss'?'color:#f03e5e':''}">
+        ${o.result==='win' ? '+' : ''}$${Math.abs(parseFloat(o.profit)).toFixed(2)}
+      </td>
+      <td style="font-size:0.82rem;color:#8b90a7">${new Date(o.created_at).toLocaleString('fr-FR')}</td>
+    </tr>
+  `).join('');
+}
+
+// ── Deposits ─────────────────────────────────────────────────────────────
+async function loadUsersForDeposit() {
+  if (!allUsers.length) { const res = await fetch('/api/admin/users/'); const d = await res.json(); allUsers = d.users; }
+  const sel = document.getElementById('depUserId');
+  sel.innerHTML = allUsers.map(u => `<option value="${u.id}">${u.name} (${u.email})</option>`).join('');
+}
+
+document.getElementById('depositForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const userId = parseInt(document.getElementById('depUserId').value);
+  const amount = parseFloat(document.getElementById('depAmount').value);
+  const operation = document.getElementById('depOp').value;
+  const accountType = document.getElementById('depAccount').value;
+  const msg = document.getElementById('depMsg');
+  const res = await fetch('/api/admin/deposit/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+    body: JSON.stringify({ user_id: userId, amount, operation, account_type: accountType })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    msg.className = 'success-msg';
+    msg.textContent = `Solde mis à jour. Réel: $${parseFloat(data.balance_real).toFixed(2)} | Démo: $${parseFloat(data.balance_demo).toFixed(2)}`;
+    document.getElementById('depAmount').value = '';
+    loadUsers();
+  } else {
+    msg.className = 'error-msg';
+    msg.textContent = data.error || 'Erreur.';
+  }
+});
+
+// ── Logs ──────────────────────────────────────────────────────────────────
+async function loadLogs() {
+  const res = await fetch('/api/admin/logs/');
+  const data = await res.json();
+  const el = document.getElementById('logsList');
+  el.innerHTML = data.logs.map(l =>
+    `<div class="log-entry">[${new Date(l.created_at).toLocaleString('fr-FR')}] ${l.user__email || 'système'} — ${l.action}</div>`
+  ).join('');
+}
+
+// ── Stats ────────────────────────────────────────────────────────────────
+async function loadStats() {
+  const res = await fetch('/api/admin/stats/');
+  const data = await res.json();
+
+  // Cartes résumé
+  const pct = data.total_users > 0 ? Math.round(data.users_with_country / data.total_users * 100) : 0;
+  document.getElementById('statsCards').innerHTML = `
+    <div style="background:#1a2130;border:1px solid #3b8bff22;border-radius:14px;padding:18px 24px;min-width:160px;flex:1">
+      <div style="color:#8b90a7;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Total inscrits</div>
+      <div style="font-size:2rem;font-weight:900;color:#3b8bff;margin-top:4px">${data.total_users}</div>
+    </div>
+    <div style="background:#1a2130;border:1px solid #26d87c22;border-radius:14px;padding:18px 24px;min-width:160px;flex:1">
+      <div style="color:#8b90a7;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Avec téléphone</div>
+      <div style="font-size:2rem;font-weight:900;color:#26d87c;margin-top:4px">${data.users_with_phone}</div>
+    </div>
+    <div style="background:#1a2130;border:1px solid #a78bfa22;border-radius:14px;padding:18px 24px;min-width:160px;flex:1">
+      <div style="color:#8b90a7;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Pays identifiés</div>
+      <div style="font-size:2rem;font-weight:900;color:#a78bfa;margin-top:4px">${data.countries.length}</div>
+    </div>
+    <div style="background:#1a2130;border:1px solid #f5c84222;border-radius:14px;padding:18px 24px;min-width:160px;flex:1">
+      <div style="color:#8b90a7;font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Couverture</div>
+      <div style="font-size:2rem;font-weight:900;color:#f5c842;margin-top:4px">${pct}%</div>
+    </div>
+  `;
+
+  // Liste des pays avec barres
+  const max = data.countries.length > 0 ? data.countries[0].count : 1;
+  const colors = ['#3b8bff','#26d87c','#a78bfa','#f5c842','#00cfff','#ff3b6b','#f7931a','#627eea'];
+  if (data.countries.length === 0) {
+    document.getElementById('statsCountries').innerHTML =
+      '<p style="color:#8b90a7;text-align:center;padding:32px">Aucune donnée — les pays seront enregistrés lors des nouvelles inscriptions.</p>';
+    return;
+  }
+  document.getElementById('statsCountries').innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+      <span style="font-weight:700;color:#e0e6f0">Pays les plus inscrits</span>
+      <span style="background:#a78bfa22;color:#a78bfa;border-radius:20px;padding:2px 10px;font-size:0.78rem;font-weight:700">${data.countries.length} pays</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      ${data.countries.map((c, i) => {
+        const pct = Math.round(c.count / max * 100);
+        const color = colors[i % colors.length];
+        const flag = c.code ? `https://flagcdn.com/20x15/${c.code.toLowerCase()}.png` : '';
+        return `
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:28px;text-align:center">
+              ${flag ? `<img src="${flag}" alt="${c.code}" style="width:20px;border-radius:2px;vertical-align:middle">` : `<span style="font-size:0.75rem;color:#8b90a7">${c.code}</span>`}
+            </div>
+            <div style="width:170px;font-size:0.9rem;color:#c8cfe8;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name}</div>
+            <div style="flex:1;background:rgba(255,255,255,0.05);border-radius:100px;height:10px;overflow:hidden">
+              <div style="width:${pct}%;height:100%;border-radius:100px;background:${color};box-shadow:0 0 8px ${color}55;transition:width .5s"></div>
+            </div>
+            <div style="width:40px;text-align:right;font-family:var(--mono);font-size:0.9rem;font-weight:700;color:${color}">${c.count}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+// ── Deposit Requests ──────────────────────────────────────────────────────
+let allRequests = [];
+async function loadRequests(filter) {
+  const res = await fetch('/api/admin/deposit-requests/');
+  const data = await res.json();
+  allRequests = data.requests;
+  let list = allRequests;
+  if(filter === 'pending')    list = list.filter(r => r.status === 'pending');
+  else if(filter === 'approved') list = list.filter(r => r.status === 'approved');
+  else if(filter === 'rejected') list = list.filter(r => r.status === 'rejected');
+  else if(filter === 'deposit')  list = list.filter(r => r.type === 'deposit');
+  else if(filter === 'withdrawal') list = list.filter(r => r.type === 'withdrawal');
+  const tbody = document.getElementById('requestsTbody');
+  if(!list.length) {
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#8b90a7;padding:32px">Aucune demande.</td></tr>';
+    return;
+  }
+  const statusBadge = s => ({
+    pending:  '<span class="badge-pending">En attente</span>',
+    approved: '<span class="badge-win">Approuvé</span>',
+    rejected: '<span class="badge-loss">Rejeté</span>',
+  }[s] || s);
+  const typeBadge = t => t === 'deposit'
+    ? '<span style="background:#26d87c22;color:#26d87c;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700">↑ Dépôt</span>'
+    : '<span style="background:#f03e5e22;color:#f03e5e;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700">↓ Retrait</span>';
+  tbody.innerHTML = list.map(r => {
+    const name = [r.user__first_name, r.user__last_name].filter(Boolean).join(' ') || r.user__email;
+    const shortAddr = r.address && r.address.length > 22
+      ? r.address.substring(0,10)+'...'+r.address.substring(r.address.length-8) : (r.address || '—');
+    const dt = r.created_at ? new Date(r.created_at).toLocaleString('fr-FR') : '—';
+    const amtDisplay = r.amount ? parseFloat(r.amount).toFixed(6)+' '+r.coin : '—';
+    const safeAddr = (r.address||'').replace(/'/g, "\\'");
+    return `<tr>
+      <td style="font-family:var(--mono);color:#8b90a7">#${r.id}</td>
+      <td style="font-size:0.8rem;white-space:nowrap">${dt}</td>
+      <td><div style="font-weight:700">${name}</div><div style="font-size:0.78rem;color:#8b90a7">${r.user__email}</div></td>
+      <td>${typeBadge(r.type)}</td>
+      <td style="font-weight:700">${r.coin}</td>
+      <td style="font-size:0.82rem;color:#8b90a7">${r.network}</td>
+      <td style="font-family:var(--mono);font-weight:700">${amtDisplay}</td>
+      <td style="font-family:var(--mono);font-size:0.78rem" title="${r.address||''}">${shortAddr}
+        <br><button onclick="copyReqAddr('${safeAddr}')" style="background:none;border:none;color:#3b8bff;cursor:pointer;font-size:0.75rem;padding:0">📋 Copier</button>
+      </td>
+      <td style="font-size:0.8rem;color:#8b90a7">${r.memo || '—'}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td class="actions">
+        ${r.status === 'pending' ? `
+          <button class="btn-add-money" onclick="updateRequest(${r.id},'approved')" title="Approuver">✓</button>
+          <button class="btn-delete" onclick="updateRequest(${r.id},'rejected')" title="Rejeter">✕</button>
+        ` : `<button class="btn-edit" onclick="updateRequest(${r.id},'pending')" style="font-size:0.8rem">Reset</button>`}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function copyReqAddr(addr) {
+  navigator.clipboard.writeText(addr).then(() => alert('Adresse copiée !')).catch(() => {});
+}
+
+async function updateRequest(id, status) {
+  const res = await fetch('/api/admin/deposit-requests/', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json','X-CSRFToken': CSRF},
+    body: JSON.stringify({id, status})
+  });
+  const data = await res.json();
+  if(data.ok) loadRequests('all');
+  else alert(data.error || 'Erreur');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+loadUsers();
+</script>
+{% endblock %}

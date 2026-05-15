@@ -1,0 +1,1988 @@
+{% extends "trading/base.html" %}
+{% block title %}FluxTrade — Dashboard{% endblock %}
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════
+   DESIGN TOKENS
+════════════════════════════════════════════════════════════ */
+:root {
+  --bg:      #080a0f;
+  --bg2:     #0d1018;
+  --bg3:     #131720;
+  --bg4:     #1a2030;
+  --bg5:     #222840;
+  --border:  rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.11);
+  --border3: rgba(255,255,255,0.18);
+  --text:    #f0f2f8;
+  --text2:   #8891aa;
+  --text3:   #4a5270;
+  --green:   #00e5a0;
+  --green2:  rgba(0,229,160,0.10);
+  --green3:  rgba(0,229,160,0.20);
+  --red:     #ff3b6b;
+  --red2:    rgba(255,59,107,0.10);
+  --blue:    #3d9eff;
+  --blue2:   rgba(61,158,255,0.12);
+  --gold:    #f5c542;
+  --gold2:   rgba(245,197,66,0.12);
+  --cyan:    #00cfff;
+  --purple:  #a78bfa;
+  --glow-g:  0 0 24px rgba(0,229,160,0.3);
+  --glow-r:  0 0 24px rgba(255,59,107,0.3);
+  --font:    'Syne', sans-serif;
+  --mono:    'Space Mono', monospace;
+  --r:       10px; --r2: 16px; --r3: 22px;
+  --topbar-h:  56px;
+  --bnav-h:    72px;
+  --sidebar-w: 240px;
+  --panel-w:   300px;
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html,body { height:100%; background:var(--bg); color:var(--text); font-family:var(--font); -webkit-font-smoothing:antialiased; overflow:hidden; }
+body::before {
+  content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 0%,  rgba(0,229,160,0.04) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 50% at 90% 100%, rgba(61,158,255,0.04) 0%,transparent 60%);
+}
+::-webkit-scrollbar { width:3px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:var(--bg5); border-radius:10px; }
+/* ── scrollable containers ── */
+.scroll-y { overflow-y:auto; -webkit-overflow-scrolling:touch; }
+
+/* ════════════════════════════════════════════════════════════
+   TOP BAR
+════════════════════════════════════════════════════════════ */
+.topbar {
+  display:flex; align-items:center; gap:8px;
+  padding:0 14px; height:var(--topbar-h); flex-shrink:0;
+  background:rgba(8,10,15,0.92); backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  position:relative; z-index:80;
+}
+.topbar::after {
+  content:''; position:absolute; bottom:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,transparent,var(--green),rgba(0,229,160,0.3),transparent);
+  opacity:0.35;
+}
+.tb-logo { font-size:1.2rem; font-weight:800; letter-spacing:-1px; flex-shrink:0; }
+.tb-logo span { color:var(--green); }
+.tb-asset {
+  display:flex; align-items:center; gap:8px; flex:1; min-width:0;
+  padding:6px 10px; border-radius:30px;
+  background:var(--bg3); border:1px solid var(--border2);
+  cursor:pointer; transition:.2s;
+}
+.tb-asset:hover { border-color:var(--border3); }
+.tb-live-dot { width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0;animation:pulseGreen 1.5s infinite; }
+@keyframes pulseGreen { 0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.5)} }
+.tb-asset-name { font-weight:700; font-size:0.82rem; }
+.tb-asset-price { font-family:var(--mono); font-size:0.76rem; color:var(--text2); flex:1; text-align:right; }
+.tb-asset-chg { font-family:var(--mono); font-size:0.7rem; padding:2px 7px; border-radius:20px; font-weight:700; flex-shrink:0; }
+.tb-asset-chg.up { background:var(--green2); color:var(--green); }
+.tb-asset-chg.dn { background:var(--red2); color:var(--red); }
+.tb-right { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.tb-bal {
+  font-family:var(--mono); font-size:0.78rem; font-weight:700; color:var(--green);
+  padding:5px 10px; background:var(--green2); border:1px solid rgba(0,229,160,0.2);
+  border-radius:20px; flex-shrink:0;
+}
+.tb-icon-btn {
+  width:34px;height:34px;border-radius:50%;border:1px solid var(--border2);
+  background:var(--bg3);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:0.85rem;color:var(--text2);transition:.2s;flex-shrink:0;
+}
+.tb-icon-btn:hover { background:var(--bg4); color:var(--text); }
+.tb-avatar {
+  width:34px;height:34px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--green),var(--cyan));
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.75rem;font-weight:800;color:#000;cursor:pointer;
+  box-shadow:0 0 0 2px var(--bg),0 0 0 3px rgba(0,229,160,0.3);
+  position:relative; transition:.2s;
+}
+.tb-avatar::after {
+  content:''; position:absolute; bottom:1px;right:1px;
+  width:8px;height:8px;border-radius:50%;background:var(--green);
+  border:2px solid var(--bg2);
+}
+.tb-avatar:hover { transform:scale(1.05); }
+.tb-notif-btn { position:relative; }
+.tb-notif-badge {
+  position:absolute;top:2px;right:2px;min-width:16px;height:16px;
+  border-radius:8px;background:var(--red);border:2px solid var(--bg3);
+  color:#fff;font-size:8px;font-weight:800;
+  display:none;align-items:center;justify-content:center;padding:0 3px;
+  animation:pulseBadge 2s infinite;
+}
+@keyframes pulseBadge { 0%,100%{box-shadow:0 0 0 0 rgba(255,59,107,.4)}50%{box-shadow:0 0 0 4px rgba(255,59,107,0)} }
+
+/* ════════════════════════════════════════════════════════════
+   APP SHELL
+════════════════════════════════════════════════════════════ */
+#app { display:flex; flex-direction:column; height:100dvh; position:relative; z-index:1; }
+.main { display:flex; flex:1; overflow:hidden; min-height:0; }
+
+/* ════════════════════════════════════════════════════════════
+   DESKTOP SIDEBAR LEFT
+════════════════════════════════════════════════════════════ */
+.sidebar-left {
+  width:var(--sidebar-w); flex-shrink:0;
+  background:var(--bg2); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.sidebar-head { padding:12px 12px 6px; display:flex; align-items:center; justify-content:space-between; }
+.sidebar-title { font-size:9px; font-weight:700; letter-spacing:2px; color:var(--text3); text-transform:uppercase; }
+.asset-search-wrap { position:relative; margin:0 10px 8px; }
+.asset-search-wrap i { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--text3); font-size:10px; pointer-events:none; }
+.asset-search-wrap input {
+  width:100%; padding:8px 10px 8px 30px; background:var(--bg3);
+  border:1px solid var(--border); border-radius:var(--r);
+  font-family:var(--mono); font-size:11px; color:var(--text);
+  outline:none; transition:border-color .2s;
+}
+.asset-search-wrap input:focus { border-color:var(--border3); }
+.asset-search-wrap input::placeholder { color:var(--text3); }
+.cat-tabs { display:flex; gap:4px; padding:0 10px 8px; flex-wrap:wrap; }
+.cat-tab {
+  padding:4px 9px; border-radius:20px; font-size:9px; font-weight:700;
+  cursor:pointer; border:1px solid var(--border); color:var(--text3);
+  background:transparent; font-family:var(--font); transition:.2s;
+}
+.cat-tab.active { background:var(--blue2); color:var(--blue); border-color:var(--blue); }
+.assets-list { flex:1; overflow-y:auto; }
+.asset-row {
+  display:flex; align-items:center; gap:8px; padding:10px 12px;
+  cursor:pointer; transition:background .15s; border-left:2px solid transparent;
+}
+.asset-row:hover { background:var(--bg3); }
+.asset-row.active { background:var(--bg3); border-left-color:var(--green); }
+.asset-icon { width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#000;flex-shrink:0; }
+.asset-info { flex:1; min-width:0; }
+.asset-row-name { font-size:12px; font-weight:700; }
+.asset-row-sub { font-size:10px; color:var(--text3); }
+.asset-row-right { text-align:right; flex-shrink:0; }
+.asset-row-price { font-family:var(--mono); font-size:11px; font-weight:700; }
+.asset-row-pct { font-family:var(--mono); font-size:9px; }
+.asset-row-pct.up { color:var(--green); } .asset-row-pct.dn { color:var(--red); }
+.payout-badge { font-size:8px;font-weight:700;padding:1px 5px;border-radius:4px;background:var(--green2);color:var(--green);margin-top:2px;display:inline-block;border:1px solid rgba(0,229,160,.15); }
+
+/* ════════════════════════════════════════════════════════════
+   CHART AREA
+════════════════════════════════════════════════════════════ */
+.chart-area { flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0; }
+.chart-toolbar {
+  display:flex; align-items:center; gap:5px;
+  padding:8px 12px; background:var(--bg2);
+  border-bottom:1px solid var(--border); flex-shrink:0; flex-wrap:wrap;
+}
+.tf-btn {
+  padding:4px 9px; border-radius:6px; font-size:9px; font-weight:700;
+  cursor:pointer; border:1px solid var(--border); color:var(--text3);
+  background:transparent; font-family:var(--font); transition:.2s;
+}
+.tf-btn.active { background:var(--bg4); color:var(--text); border-color:var(--border3); }
+.toolbar-sep { width:1px;height:16px;background:var(--border);margin:0 2px;flex-shrink:0; }
+.chart-stat-val { font-family:var(--mono); font-size:9px; font-weight:700; }
+.chart-wrapper { flex:1; position:relative; overflow:hidden; }
+#chartCanvas { position:absolute; inset:0; cursor:crosshair; touch-action:none; }
+#chartCoords { position:absolute;bottom:8px;left:10px;font-family:var(--mono);font-size:9px;color:var(--text3);background:var(--bg3);border:1px solid var(--border);padding:3px 8px;border-radius:5px;pointer-events:none;opacity:0;transition:.15s; }
+#tradeCountdownOverlay { display:none;position:absolute;top:8px;right:80px;border-radius:8px;padding:5px 12px;font-family:var(--mono);font-size:0.9rem;font-weight:700;pointer-events:none;transition:.3s; }
+
+/* ════════════════════════════════════════════════════════════
+   DESKTOP RIGHT PANEL
+════════════════════════════════════════════════════════════ */
+.panel-right {
+  width:var(--panel-w); flex-shrink:0;
+  background:var(--bg2); border-left:1px solid var(--border);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.trade-type-tabs { display:flex; border-bottom:1px solid var(--border); flex-shrink:0; }
+.trade-tab {
+  flex:1; padding:12px 6px; text-align:center; font-size:10px;
+  font-weight:700; letter-spacing:.5px; cursor:pointer; color:var(--text3);
+  border-bottom:2px solid transparent; transition:.2s;
+  background:transparent; border-top:none; border-left:none; border-right:none;
+  font-family:var(--font); text-transform:uppercase;
+}
+.trade-tab.active { color:var(--green); border-bottom-color:var(--green); }
+.trade-panel { padding:12px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; flex:1; }
+.sec-label { font-size:8px; font-weight:700; letter-spacing:2px; color:var(--text3); text-transform:uppercase; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+.sec-label::after { content:''; flex:1; height:1px; background:var(--border); }
+.time-display { display:flex; align-items:center; justify-content:space-between; background:var(--bg3); border:1px solid var(--border2); border-radius:var(--r); padding:10px 12px; gap:8px; }
+.time-value { font-family:var(--mono); font-size:1.5rem; font-weight:700; letter-spacing:2px; }
+.time-controls { display:flex; flex-direction:column; gap:3px; }
+.time-ctrl-btn { width:24px;height:18px;background:var(--bg4);border:1px solid var(--border);color:var(--text2);border-radius:4px;cursor:pointer;font-size:9px;transition:.2s;display:flex;align-items:center;justify-content:center; }
+.time-ctrl-btn:hover { background:var(--bg5); color:var(--text); }
+.time-presets { display:flex; gap:4px; flex-wrap:wrap; }
+.time-preset { flex:1; min-width:30px; padding:5px 3px; border-radius:6px; font-size:9px; font-weight:700; cursor:pointer; border:1px solid var(--border); color:var(--text3); background:transparent; font-family:var(--font); transition:.2s; text-align:center; }
+.time-preset.active { background:rgba(0,207,255,.12); color:var(--cyan); border-color:rgba(0,207,255,.3); }
+.amount-input-wrap { display:flex; align-items:center; background:var(--bg3); border:1px solid var(--border2); border-radius:var(--r); overflow:hidden; transition:border-color .2s; }
+.amount-input-wrap:focus-within { border-color:var(--border3); }
+.amount-sym { padding:10px 10px; color:var(--text2); font-weight:700; font-size:13px; border-right:1px solid var(--border); flex-shrink:0; }
+.amount-input { flex:1; padding:10px 8px; background:transparent; border:none; outline:none; font-family:var(--mono); font-size:1rem; font-weight:700; color:var(--text); }
+.amount-step { display:flex; flex-direction:column; border-left:1px solid var(--border); }
+.amount-step-btn { flex:1; padding:0 11px; background:transparent; border:none; color:var(--text2); cursor:pointer; font-size:13px; transition:.2s; display:flex; align-items:center; justify-content:center; }
+.amount-step-btn:hover { background:var(--bg4); color:var(--text); }
+.amount-step-btn:first-child { border-bottom:1px solid var(--border); }
+.amount-quick { display:flex; gap:4px; flex-wrap:wrap; }
+.amount-q-btn { flex:1; min-width:28px; padding:5px 2px; border-radius:6px; font-size:9px; font-weight:700; cursor:pointer; border:1px solid var(--border); color:var(--text3); background:transparent; font-family:var(--mono); transition:.2s; text-align:center; }
+.amount-q-btn:hover { background:var(--bg4); color:var(--text2); border-color:var(--border2); }
+.profit-display {
+  background:linear-gradient(135deg,rgba(0,229,160,.06),rgba(0,207,255,.04));
+  border:1px solid rgba(0,229,160,.18); border-radius:var(--r); padding:10px 12px;
+  display:flex; justify-content:space-between; align-items:center; position:relative; overflow:hidden;
+}
+.profit-display::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,var(--green),var(--cyan)); opacity:.4; }
+.btn-up, .btn-down {
+  flex:1; padding:14px 10px; border-radius:var(--r); border:none; cursor:pointer;
+  font-family:var(--font); font-weight:800; font-size:13px; letter-spacing:.5px;
+  transition:all .25s; display:flex; align-items:center; justify-content:center; gap:6px;
+  position:relative; overflow:hidden;
+}
+.btn-up { background:var(--green); color:#000; }
+.btn-up:hover { transform:translateY(-2px); box-shadow:var(--glow-g); }
+.btn-down { background:var(--red); color:#fff; }
+.btn-down:hover { transform:translateY(-2px); box-shadow:var(--glow-r); }
+.btn-up:active, .btn-down:active { transform:scale(.97); }
+.panel-section-title { padding:10px 12px 6px; font-size:8px; font-weight:700; letter-spacing:2px; color:var(--text3); text-transform:uppercase; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.panel-section-count { background:var(--bg4); border-radius:20px; padding:2px 7px; font-size:9px; color:var(--text2); }
+.open-trades { padding:0 10px 10px; display:flex; flex-direction:column; gap:7px; }
+.trade-card { background:var(--bg3); border:1px solid var(--border); border-radius:var(--r); padding:10px 11px; transition:border-color .2s; }
+.trade-card:hover { border-color:var(--border2); }
+.trade-card-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; }
+.trade-card-asset { font-size:12px; font-weight:700; }
+.trade-card-dir { font-size:9px; padding:2px 8px; border-radius:20px; font-weight:700; }
+.trade-card-dir.up { background:var(--green2); color:var(--green); border:1px solid rgba(0,229,160,.15); }
+.trade-card-dir.down { background:var(--red2); color:var(--red); border:1px solid rgba(255,59,107,.15); }
+.trade-card-row { display:flex; justify-content:space-between; font-size:9px; color:var(--text2); margin-bottom:2px; }
+.trade-card-row span { font-family:var(--mono); }
+.trade-timer-bar { height:2px; background:var(--bg5); border-radius:2px; margin-top:6px; overflow:hidden; }
+.trade-timer-fill { height:100%; background:linear-gradient(90deg,var(--green),var(--cyan)); border-radius:2px; transition:width 1s linear; }
+.history-list { padding:0 10px 10px; display:flex; flex-direction:column; gap:5px; }
+.history-item { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:var(--bg3); border-radius:var(--r); border:1px solid var(--border); font-size:11px; transition:border-color .15s; }
+.history-item:hover { border-color:var(--border2); }
+.history-item-left { display:flex; flex-direction:column; gap:2px; }
+.history-item-name { font-weight:700; font-size:11px; display:flex; align-items:center; gap:5px; }
+.history-item-meta { color:var(--text3); font-family:var(--mono); font-size:9px; }
+.history-result { font-family:var(--mono); font-weight:700; font-size:12px; }
+.history-result.win { color:var(--green); } .history-result.loss { color:var(--red); }
+.empty-state { color:var(--text3); font-size:11px; text-align:center; padding:18px 10px; display:flex; flex-direction:column; align-items:center; gap:5px; }
+.empty-state i { font-size:1.3rem; opacity:.4; }
+
+/* ════════════════════════════════════════════════════════════
+   BOTTOM NAV — REDESIGNED
+════════════════════════════════════════════════════════════ */
+.bottom-nav {
+  display:none;
+  background:rgba(8,10,15,0.97); backdrop-filter:blur(24px);
+  border-top:1px solid var(--border2);
+  height:var(--bnav-h); flex-shrink:0;
+  padding-bottom:env(safe-area-inset-bottom);
+  position:relative; z-index:70;
+}
+.bnav-items { display:flex; justify-content:space-around; align-items:center; height:100%; padding:0 4px; }
+.bnav-item {
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  cursor:pointer; flex:1; padding:8px 2px;
+  border-radius:var(--r); transition:all .2s; position:relative;
+  -webkit-tap-highlight-color:transparent; user-select:none;
+}
+.bnav-item .bnav-bg { position:absolute;inset:2px;border-radius:8px;background:var(--green2);opacity:0;transition:.2s; }
+.bnav-item.active .bnav-bg { opacity:1; }
+.bnav-icon-wrap { position:relative; z-index:1; }
+.bnav-icon { font-size:1.1rem; color:var(--text3); transition:color .2s; display:block; }
+.bnav-item.active .bnav-icon { color:var(--green); }
+.bnav-label { font-size:9px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--text3); transition:color .2s; position:relative; z-index:1; }
+.bnav-item.active .bnav-label { color:var(--green); }
+/* Pill badge on bnav item */
+.bnav-badge { position:absolute;top:3px;right:calc(50% - 16px);min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:8px;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:2;padding:0 4px; }
+/* Trade FAB button in center */
+.bnav-fab {
+  width:54px; height:54px; border-radius:18px; flex-shrink:0;
+  background:linear-gradient(135deg,var(--green),#00b4aa);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; box-shadow:0 4px 20px rgba(0,229,160,.45), 0 0 0 3px rgba(0,229,160,.12);
+  transition:all .2s; position:relative; z-index:1;
+  -webkit-tap-highlight-color:transparent;
+  border:none;
+}
+.bnav-fab:active { transform:scale(.93); }
+.bnav-fab-icon { font-size:1.4rem; color:#000; }
+.bnav-fab-label { font-size:9px; font-weight:800; color:var(--green); text-transform:uppercase; letter-spacing:.5px; }
+
+/* ════════════════════════════════════════════════════════════
+   MOBILE SHEETS & PANELS
+════════════════════════════════════════════════════════════ */
+/* Backdrop */
+.sheet-backdrop {
+  display:none; position:fixed; inset:0; z-index:100;
+  background:rgba(0,0,0,.6); backdrop-filter:blur(4px);
+  transition:opacity .3s;
+}
+.sheet-backdrop.show { display:block; }
+
+/* Generic bottom sheet */
+.bottom-sheet {
+  position:fixed; left:0; right:0; bottom:0; z-index:110;
+  background:var(--bg2); border-radius:22px 22px 0 0;
+  border-top:1px solid var(--border2);
+  transform:translateY(100%); transition:transform .35s cubic-bezier(.25,1,.5,1);
+  max-height:92dvh; display:flex; flex-direction:column;
+  /* Drag indicator */
+}
+.bottom-sheet.open { transform:translateY(0); }
+.sheet-drag { width:36px; height:4px; background:var(--border3); border-radius:2px; margin:10px auto 6px; flex-shrink:0; }
+.sheet-header { padding:0 16px 10px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.sheet-title { font-size:14px; font-weight:800; letter-spacing:-.2px; }
+.sheet-close { width:28px;height:28px;border-radius:50%;background:var(--bg4);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text3);font-size:11px;transition:.2s; }
+.sheet-close:hover { color:var(--text); background:var(--bg5); }
+.sheet-body { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:0 14px 16px; }
+
+/* ════════════════════════════════════════════════════════════
+   ASSETS SHEET
+════════════════════════════════════════════════════════════ */
+#assetsSheet .sheet-body { padding:0 12px 16px; }
+.assets-sheet-search { position:relative; margin-bottom:10px; }
+.assets-sheet-search i { position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:11px;pointer-events:none; }
+.assets-sheet-search input { width:100%;padding:10px 10px 10px 32px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none; }
+.assets-sheet-search input:focus { border-color:var(--border3); }
+.sheet-cat-tabs { display:flex; gap:6px; margin-bottom:10px; overflow-x:auto; padding-bottom:2px; }
+.sheet-cat-tabs::-webkit-scrollbar { display:none; }
+.sheet-cat-tab { padding:5px 14px; border-radius:20px; font-size:10px; font-weight:700; cursor:pointer; border:1px solid var(--border); color:var(--text3); background:transparent; font-family:var(--font); transition:.2s; white-space:nowrap; flex-shrink:0; }
+.sheet-cat-tab.active { background:var(--blue2); color:var(--blue); border-color:var(--blue); }
+.sheet-asset-row {
+  display:flex; align-items:center; gap:10px; padding:11px 10px;
+  background:var(--bg3); border-radius:12px; cursor:pointer;
+  border:1px solid var(--border); transition:all .15s; margin-bottom:6px;
+}
+.sheet-asset-row:active { transform:scale(.99); background:var(--bg4); }
+.sheet-asset-row.active-asset { border-color:var(--green); background:rgba(0,229,160,.05); }
+.sheet-ai { width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#000;flex-shrink:0; }
+.sheet-ai-info { flex:1; min-width:0; }
+.sheet-ai-sym { font-size:13px; font-weight:700; }
+.sheet-ai-name { font-size:10px; color:var(--text3); }
+.sheet-ai-right { text-align:right; flex-shrink:0; }
+.sheet-ai-price { font-family:var(--mono); font-size:12px; font-weight:700; }
+.sheet-ai-chg { font-family:var(--mono); font-size:10px; }
+.sheet-ai-payout { font-size:8px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--green2);color:var(--green);margin-top:2px;display:inline-block;border:1px solid rgba(0,229,160,.15); }
+
+/* ════════════════════════════════════════════════════════════
+   TRADE SHEET (mobile trading panel)
+════════════════════════════════════════════════════════════ */
+#tradeSheet .sheet-body { padding:0 14px 24px; }
+.trade-sheet-asset-bar {
+  display:flex; align-items:center; gap:10px; margin-bottom:14px;
+  background:var(--bg3); border:1px solid var(--border); border-radius:12px; padding:10px 12px;
+}
+.tsab-icon { width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#000;flex-shrink:0;background:linear-gradient(135deg,#f7931a,#f7931a99); }
+.tsab-name { font-size:15px; font-weight:800; }
+.tsab-price { font-family:var(--mono); font-size:13px; color:var(--green); }
+.tsab-chg { font-family:var(--mono); font-size:10px; }
+.trade-mode-row { display:flex; gap:5px; margin-bottom:12px; background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:3px; }
+.trade-mode-btn { flex:1; padding:7px 5px; border-radius:8px; font-size:10px; font-weight:700; cursor:pointer; border:none; color:var(--text3); background:transparent; font-family:var(--font); transition:.2s; text-align:center; text-transform:uppercase; }
+.trade-mode-btn.active { background:var(--bg5); color:var(--text); }
+/* Duration row */
+.duration-scroller { display:flex; gap:6px; overflow-x:auto; padding:2px 0 8px; }
+.duration-scroller::-webkit-scrollbar { display:none; }
+.dur-chip { padding:7px 14px; border-radius:20px; font-size:11px; font-weight:700; border:1px solid var(--border); color:var(--text3); background:transparent; cursor:pointer; flex-shrink:0; transition:.2s; font-family:var(--mono); white-space:nowrap; }
+.dur-chip.active { background:rgba(0,207,255,.12); color:var(--cyan); border-color:rgba(0,207,255,.3); }
+/* Amount slider section */
+.amount-big-display { text-align:center; margin:8px 0 12px; }
+.amount-big-val { font-family:var(--mono); font-size:2.4rem; font-weight:700; color:var(--text); letter-spacing:-1px; }
+.amount-big-usd { font-size:11px; color:var(--text3); font-family:var(--mono); margin-top:2px; }
+.amount-slider-wrap { position:relative; margin:0 4px 12px; }
+.amount-slider {
+  -webkit-appearance:none; width:100%; height:6px;
+  background:var(--bg4); border-radius:3px; outline:none;
+  border:1px solid var(--border);
+}
+.amount-slider::-webkit-slider-thumb { -webkit-appearance:none; width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--cyan));cursor:pointer;box-shadow:0 0 12px rgba(0,229,160,.5);border:2px solid var(--bg); }
+.amount-pct-row { display:flex; gap:5px; margin-bottom:14px; }
+.amt-pct-btn { flex:1; padding:7px 4px; border-radius:8px; font-size:10px; font-weight:700; cursor:pointer; border:1px solid var(--border); color:var(--text3); background:transparent; font-family:var(--mono); transition:.2s; text-align:center; }
+.amt-pct-btn:active { background:var(--bg4); border-color:var(--border2); color:var(--text2); }
+/* Profit preview */
+.profit-preview {
+  background:linear-gradient(135deg,rgba(0,229,160,.07),rgba(0,207,255,.04));
+  border:1px solid rgba(0,229,160,.2); border-radius:12px; padding:12px 14px;
+  display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;
+  position:relative; overflow:hidden;
+}
+.profit-preview::before { content:''; position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,var(--green),var(--cyan));opacity:.4; }
+.pp-left { display:flex; flex-direction:column; gap:2px; }
+.pp-label { font-size:9px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; }
+.pp-pct { font-size:11px; color:var(--text2); font-family:var(--mono); }
+.pp-right { text-align:right; }
+.pp-amt { font-family:var(--mono); font-size:1.4rem; font-weight:700; color:var(--green); }
+/* Direction buttons — BIG on mobile */
+.trade-dir-btns { display:flex; gap:8px; }
+.trade-up-btn, .trade-dn-btn {
+  flex:1; padding:16px 10px; border-radius:14px; border:none; cursor:pointer;
+  font-family:var(--font); font-weight:800; font-size:14px; letter-spacing:.5px;
+  transition:all .2s; display:flex; flex-direction:column; align-items:center; gap:4px;
+  -webkit-tap-highlight-color:transparent;
+}
+.trade-up-btn { background:linear-gradient(135deg,var(--green),#00b48a); color:#000; box-shadow:0 4px 20px rgba(0,229,160,.35); }
+.trade-dn-btn { background:linear-gradient(135deg,var(--red),#cc1f4a); color:#fff; box-shadow:0 4px 20px rgba(255,59,107,.35); }
+.trade-up-btn:active { transform:scale(.97); box-shadow:none; }
+.trade-dn-btn:active { transform:scale(.97); box-shadow:none; }
+.tdb-icon { font-size:1.4rem; }
+.tdb-label { font-size:13px; font-weight:800; }
+.tdb-pct { font-size:10px; opacity:.8; font-family:var(--mono); }
+/* Sentiment mini bar */
+.sentiment-bar-wrap { background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-top:10px; }
+.sentiment-bar-label { font-size:8px; color:var(--text3); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:8px; }
+.sentiment-bar { display:flex; border-radius:4px; overflow:hidden; height:6px; gap:2px; }
+.sent-up { background:var(--green); transition:width .5s; border-radius:4px 0 0 4px; }
+.sent-dn { background:var(--red); transition:width .5s; border-radius:0 4px 4px 0; }
+.sentiment-bar-vals { display:flex; justify-content:space-between; margin-top:5px; font-size:9px; font-family:var(--mono); }
+
+/* ════════════════════════════════════════════════════════════
+   POSITIONS SHEET
+════════════════════════════════════════════════════════════ */
+#positionsSheet .sheet-body { padding:0 12px 20px; }
+.pos-tabs { display:flex; gap:5px; margin-bottom:12px; background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:3px; }
+.pos-tab { flex:1; padding:7px 5px; border-radius:8px; font-size:10px; font-weight:700; cursor:pointer; border:none; color:var(--text3); background:transparent; font-family:var(--font); transition:.2s; text-align:center; text-transform:uppercase; }
+.pos-tab.active { background:var(--bg5); color:var(--text); }
+.pos-open-list { display:flex; flex-direction:column; gap:7px; }
+.pos-card { background:var(--bg3); border:1px solid var(--border); border-radius:12px; padding:12px; }
+.pos-card-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.pos-card-asset { font-size:13px; font-weight:700; }
+.pos-card-dir { font-size:9px; padding:3px 10px; border-radius:20px; font-weight:700; }
+.pos-card-dir.up { background:var(--green2); color:var(--green); }
+.pos-card-dir.down { background:var(--red2); color:var(--red); }
+.pos-card-row { display:flex; justify-content:space-between; font-size:10px; color:var(--text2); margin-bottom:3px; }
+.pos-card-row span { font-family:var(--mono); }
+.pos-timer-bar { height:3px; background:var(--bg5); border-radius:2px; margin-top:8px; overflow:hidden; }
+.pos-timer-fill { height:100%; background:linear-gradient(90deg,var(--green),var(--cyan)); border-radius:2px; transition:width 1s linear; }
+.pos-hist-row { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--bg3); border-radius:10px; border:1px solid var(--border); margin-bottom:6px; }
+.pos-hist-left { display:flex; flex-direction:column; gap:2px; }
+.pos-hist-name { font-size:12px; font-weight:700; display:flex; align-items:center; gap:5px; }
+.pos-hist-meta { font-size:9px; color:var(--text3); font-family:var(--mono); }
+.pos-hist-result { font-family:var(--mono); font-weight:700; font-size:13px; }
+.pos-hist-result.win { color:var(--green); }
+.pos-hist-result.loss { color:var(--red); }
+
+/* ════════════════════════════════════════════════════════════
+   PROFILE SHEET / DRAWER
+════════════════════════════════════════════════════════════ */
+#profileSheet .sheet-body { padding:0 14px 30px; }
+.profile-avatar-section { display:flex; flex-direction:column; align-items:center; gap:10px; padding:14px 0 16px; border-bottom:1px solid var(--border); margin-bottom:14px; }
+.profile-avatar-lg { width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:800;color:#000;box-shadow:0 0 0 3px var(--bg2),0 0 0 5px rgba(0,229,160,.25);position:relative; }
+.profile-avatar-lg::after { content:'';position:absolute;bottom:3px;right:3px;width:12px;height:12px;border-radius:50%;background:var(--green);border:2px solid var(--bg2); }
+.profile-name { font-size:1.1rem; font-weight:800; }
+.profile-email { font-size:11px; color:var(--text3); font-family:var(--mono); }
+.profile-role-badge { padding:3px 12px;border-radius:20px;background:var(--gold2);color:var(--gold);border:1px solid rgba(245,197,66,.2);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase; }
+.profile-balance-cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+.pbc { border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; }
+.pbc.demo { background:linear-gradient(135deg,rgba(245,197,66,.08),rgba(245,197,66,.03)); border:1px solid rgba(245,197,66,.2); }
+.pbc.real { background:linear-gradient(135deg,rgba(0,229,160,.08),rgba(0,207,255,.04)); border:1px solid rgba(0,229,160,.2); }
+.pbc-label { font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:4px; }
+.pbc-amount { font-family:var(--mono); font-size:1.1rem; font-weight:700; }
+.pbc.demo .pbc-amount { color:var(--gold); }
+.pbc.real .pbc-amount { color:var(--green); }
+.pbc-icon { font-size:1.3rem; opacity:.45; }
+.profile-stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+.psg { background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+.psg-label { font-size:8px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; margin-bottom:3px; }
+.psg-val { font-family:var(--mono); font-size:1rem; font-weight:700; }
+.psg-val.green { color:var(--green); }
+.psg-val.gold { color:var(--gold); }
+.profile-action-btns { display:flex; gap:8px; margin-bottom:14px; }
+.pab { flex:1; padding:12px 8px; border-radius:12px; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; transition:all .2s; font-family:var(--font); text-align:center; -webkit-tap-highlight-color:transparent; }
+.pab.dep { background:rgba(0,229,160,.12); border:1px solid rgba(0,229,160,.3); color:var(--green); }
+.pab.dep:active { background:rgba(0,229,160,.22); }
+.pab.wit { background:rgba(245,197,66,.1); border:1px solid rgba(245,197,66,.3); color:var(--gold); }
+.pab.wit:active { background:rgba(245,197,66,.2); }
+.profile-menu { display:flex; flex-direction:column; gap:2px; }
+.profile-menu-item { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:10px; cursor:pointer; color:var(--text2); transition:all .2s; font-size:13px; font-weight:600; text-decoration:none; -webkit-tap-highlight-color:transparent; }
+.profile-menu-item i { width:18px; text-align:center; font-size:13px; color:var(--text3); }
+.profile-menu-item:active { background:var(--bg3); }
+.profile-menu-item.danger { color:var(--red); }
+.profile-menu-item.danger i { color:var(--red); opacity:.7; }
+.profile-menu-sep { height:1px; background:var(--border); margin:6px 0; }
+.account-switcher-row { display:flex; margin-bottom:12px; border:1px solid var(--border2); border-radius:30px; overflow:hidden; background:var(--bg3); padding:3px; gap:3px; }
+.accsw-btn { flex:1; padding:7px 10px; font-size:11px; font-family:var(--font); font-weight:700; cursor:pointer; border:none; background:transparent; color:var(--text3); border-radius:30px; transition:.2s; text-align:center; }
+.accsw-btn.active.demo { background:var(--gold2); color:var(--gold); }
+.accsw-btn.active.real { background:var(--green2); color:var(--green); }
+
+/* ════════════════════════════════════════════════════════════
+   NOTIFICATIONS SHEET
+════════════════════════════════════════════════════════════ */
+#notifSheet .sheet-body { padding:0 12px 20px; }
+.notif-item { display:flex; gap:10px; padding:12px 12px; background:var(--bg3); border-radius:12px; border:1px solid var(--border); margin-bottom:7px; position:relative; }
+.notif-item.unread::before { content:''; position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:60%;background:var(--green);border-radius:0 2px 2px 0; }
+.notif-icon { width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0; }
+.notif-win-icon { background:var(--green2); }
+.notif-loss-icon { background:var(--red2); }
+.notif-info-icon { background:var(--blue2,rgba(0,170,255,.12)); }
+.notif-pending-icon { background:rgba(245,197,66,.15); }
+.notif-body { flex:1; min-width:0; }
+.notif-title { font-size:12px; font-weight:700; margin-bottom:2px; }
+.notif-text { font-size:11px; color:var(--text2); line-height:1.4; }
+.notif-time { font-size:9px; color:var(--text3); font-family:var(--mono); margin-top:3px; }
+.notif-header-row { display:flex; justify-content:space-between; align-items:center; padding:8px 12px 10px; }
+.notif-mark-btn { font-size:10px; color:var(--green); background:var(--green2); border:1px solid rgba(0,229,160,.2); border-radius:20px; padding:3px 10px; cursor:pointer; font-weight:600; }
+.notif-empty { text-align:center; color:var(--text3); font-size:12px; padding:32px 0; }
+
+/* ════════════════════════════════════════════════════════════
+   DEPOSIT/WITHDRAW SHEET (inline, full bottom sheet)
+════════════════════════════════════════════════════════════ */
+#depositSheet .sheet-body, #withdrawSheet .sheet-body { padding:0 14px 30px; }
+.dw-mode-tabs-mobile { display:flex; gap:5px; margin-bottom:14px; background:var(--bg3); border:1px solid var(--border); border-radius:12px; padding:3px; }
+.dw-tab-mobile { flex:1; padding:9px 6px; border-radius:10px; font-size:11px; font-weight:700; cursor:pointer; border:none; color:var(--text3); background:transparent; font-family:var(--font); transition:.2s; text-align:center; }
+.dw-tab-mobile.active { background:linear-gradient(135deg,var(--green),#00b4aa); color:#000; box-shadow:0 0 14px rgba(0,229,160,.3); }
+.dw-coin-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:14px; }
+.dw-coin-chip { border:1px solid var(--border); border-radius:10px; padding:8px 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; transition:all .2s; background:rgba(255,255,255,.02); position:relative; -webkit-tap-highlight-color:transparent; }
+.dw-coin-chip:active { transform:scale(.97); }
+.dw-coin-chip.selected { border-color:var(--green); background:rgba(0,229,160,.1); box-shadow:0 0 12px rgba(0,229,160,.2); }
+.dw-coin-chip .sel-dot { position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--green);display:none;align-items:center;justify-content:center;font-size:.5rem;color:#000;font-weight:900; }
+.dw-coin-chip.selected .sel-dot { display:flex; }
+.dw-ci { width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem; }
+.dw-ci-btc { background:linear-gradient(135deg,#f7931a22,#f7931a44); }
+.dw-ci-eth { background:linear-gradient(135deg,#627eea22,#627eea44); }
+.dw-ci-usdt { background:linear-gradient(135deg,#26a17b22,#26a17b44); }
+.dw-ci-sol { background:linear-gradient(135deg,#9945ff22,#9945ff44); }
+.dw-ci-bnb { background:linear-gradient(135deg,#f3ba2f22,#f3ba2f44); }
+.dw-ci-matic { background:linear-gradient(135deg,#8247e522,#8247e544); }
+.dw-ci-xrp { background:linear-gradient(135deg,#346aa922,#346aa944); }
+.dw-ci-trx { background:linear-gradient(135deg,#ff060622,#ff060644); }
+.dw-coin-sym { font-family:var(--mono); font-size:.68rem; font-weight:700; }
+.dw-coin-name { font-size:.55rem; color:var(--text3); }
+.dw-net-label { font-size:9px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.07em; margin-bottom:6px; }
+.dw-net-pills { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
+.dw-net-pill { padding:5px 11px; border:1px solid var(--border); border-radius:20px; font-family:var(--mono); font-size:.68rem; font-weight:700; cursor:pointer; transition:.2s; color:var(--text3); background:rgba(255,255,255,.02); white-space:nowrap; }
+.dw-net-pill.sel { border-color:var(--cyan); background:rgba(0,207,255,.1); color:var(--cyan); }
+.dw-qr-section { background:rgba(0,0,0,.3); border:1px solid var(--border); border-radius:14px; padding:14px; text-align:center; margin-bottom:12px; }
+.dw-qr-wrap { width:110px;height:110px;margin:0 auto 10px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:7px; }
+.dw-qr-wrap canvas { width:100%; height:100%; }
+.dw-addr { font-family:var(--mono); font-size:.65rem; color:var(--text); word-break:break-all; line-height:1.6; padding:8px 10px; background:rgba(255,255,255,.05); border:1px solid var(--border); border-radius:9px; margin-bottom:8px; cursor:pointer; text-align:left; }
+.dw-copy-hint { font-size:.6rem; color:var(--green); display:block; margin-top:3px; }
+.dw-arr-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.dw-arr-item { background:rgba(0,229,160,.05); border:1px solid rgba(0,229,160,.12); border-radius:8px; padding:7px 9px; }
+.dw-arr-label { font-size:.62rem; color:var(--text3); }
+.dw-arr-val { font-family:var(--mono); font-size:.75rem; font-weight:700; }
+.dw-inp { width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:10px;padding:.7rem 1rem;color:var(--text);font-family:var(--mono);font-size:.8rem;outline:none;transition:border-color .2s;margin-bottom:10px; }
+.dw-inp:focus { border-color:var(--green); }
+.dw-inp::placeholder { color:var(--text3); }
+.dw-inp-wrap { position:relative; margin-bottom:10px; }
+.dw-inp-wrap input { width:100%; background:rgba(255,255,255,.05); border:1px solid var(--border); border-radius:10px; padding:.7rem 6rem .7rem 1rem; color:var(--text); font-family:var(--mono); font-size:.8rem; outline:none; transition:border-color .2s; }
+.dw-inp-wrap input:focus { border-color:var(--green); }
+.dw-inp-suffix { position:absolute;right:.7rem;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:.3rem; }
+.dw-inp-cur { font-family:var(--mono); font-size:.7rem; font-weight:700; color:var(--green); }
+.dw-btn-max { padding:.2rem .5rem; background:rgba(0,229,160,.1); border:1px solid rgba(0,229,160,.25); border-radius:5px; font-family:var(--mono); font-size:.6rem; font-weight:700; color:var(--green); cursor:pointer; }
+.dw-preset-row { display:flex; gap:4px; margin-bottom:12px; flex-wrap:wrap; }
+.dw-preset { padding:.28rem .7rem; background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:7px; font-family:var(--mono); font-size:.65rem; cursor:pointer; color:var(--text3); transition:.15s; }
+.dw-preset:active { border-color:var(--border2); color:var(--text); }
+.dw-notice { padding:.7rem .9rem; border-radius:9px; font-size:.7rem; line-height:1.6; display:flex; gap:.5rem; align-items:flex-start; margin-bottom:10px; }
+.dw-notice.warn { background:rgba(245,200,66,.07); border:1px solid rgba(245,200,66,.2); color:var(--gold); }
+.dw-notice.info { background:rgba(0,170,255,.07); border:1px solid rgba(0,170,255,.2); color:var(--cyan); }
+.dw-notice.danger { background:rgba(255,59,107,.07); border:1px solid rgba(255,59,107,.2); color:var(--red); }
+.dw-submit-btn { width:100%; padding:.85rem; background:linear-gradient(135deg,var(--green),#00b4aa); border:none; border-radius:12px; font-family:var(--font); font-size:.9rem; font-weight:800; color:#000; cursor:pointer; transition:.2s; box-shadow:0 0 20px rgba(0,229,160,.35); }
+.dw-submit-btn:active { transform:scale(.98); }
+
+/* ════════════════════════════════════════════════════════════
+   MODAL (PIN confirmation)
+════════════════════════════════════════════════════════════ */
+.modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:200;display:none;align-items:center;justify-content:center;padding:16px; }
+.modal-overlay.show { display:flex; }
+.modal-box { background:var(--bg2);border:1px solid var(--border2);border-radius:22px;padding:24px;width:100%;max-width:380px;animation:modalIn .3s cubic-bezier(.25,1,.5,1); }
+@keyframes modalIn { from{opacity:0;transform:scale(.94) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)} }
+.modal-icon { font-size:2.5rem; text-align:center; margin-bottom:10px; }
+.modal-title { font-size:1.1rem; font-weight:800; text-align:center; margin-bottom:4px; }
+.modal-sub { font-size:.8rem; color:var(--text2); text-align:center; margin-bottom:14px; line-height:1.6; }
+.modal-detail { background:rgba(0,0,0,.3); border:1px solid var(--border); border-radius:11px; padding:.9rem; margin-bottom:12px; }
+.mdet-row { display:flex; justify-content:space-between; align-items:center; padding:.35rem 0; border-bottom:1px solid rgba(255,255,255,.04); }
+.mdet-row:last-child { border-bottom:none; }
+.mdet-label { font-size:.7rem; color:var(--text3); }
+.mdet-val { font-family:var(--mono); font-size:.74rem; font-weight:700; }
+.pin-row { display:flex; gap:8px; justify-content:center; margin-bottom:14px; }
+.pin-box { width:50px;height:56px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;font-family:var(--mono);font-size:1.5rem;font-weight:700;text-align:center;color:var(--text);outline:none;transition:.2s;caret-color:var(--green); }
+.pin-box:focus { border-color:var(--green); background:rgba(0,229,160,.08); }
+.modal-btn { width:100%;padding:.8rem;background:linear-gradient(135deg,var(--green),#00b4aa);border:none;border-radius:12px;font-family:var(--font);font-size:.9rem;font-weight:800;color:#000;cursor:pointer;transition:.2s;box-shadow:0 0 18px rgba(0,229,160,.3); }
+.modal-btn:hover { box-shadow:0 0 30px rgba(0,229,160,.6); }
+.modal-cancel { text-align:center;margin-top:10px;font-size:.75rem;color:var(--text3);cursor:pointer; }
+
+/* ════════════════════════════════════════════════════════════
+   SUCCESS MODAL
+════════════════════════════════════════════════════════════ */
+.prog-bar { height:4px; background:rgba(255,255,255,.08); border-radius:2px; overflow:hidden; margin-top:.4rem; }
+.prog-fill { height:100%; background:linear-gradient(90deg,var(--green),var(--cyan)); border-radius:2px; width:0; transition:width 1s ease; }
+.prog-labels { display:flex; justify-content:space-between; font-size:.62rem; color:var(--text3); margin-top:.3rem; }
+
+/* ════════════════════════════════════════════════════════════
+   TOAST
+════════════════════════════════════════════════════════════ */
+.toast {
+  position:fixed; bottom:calc(var(--bnav-h) + 10px); left:50%;
+  transform:translateX(-50%) translateY(10px) scale(.95);
+  background:var(--bg3); border:1px solid var(--border2);
+  border-radius:30px; padding:9px 20px;
+  font-size:12px; font-weight:700; z-index:9999;
+  opacity:0; transition:all .3s cubic-bezier(.25,1,.5,1);
+  pointer-events:none; white-space:nowrap;
+  display:flex; align-items:center; gap:7px;
+  box-shadow:0 8px 28px rgba(0,0,0,.5);
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0) scale(1); }
+.toast.win { border-color:rgba(0,229,160,.45); color:var(--green); }
+.toast.loss { border-color:rgba(255,59,107,.45); color:var(--red); }
+.toast.info { border-color:rgba(61,158,255,.45); color:var(--blue); }
+
+/* ════════════════════════════════════════════════════════════
+   RESPONSIVE — SHOW/HIDE
+════════════════════════════════════════════════════════════ */
+@media (min-width:861px) {
+  .sidebar-left { display:flex; }
+  .panel-right { display:flex; }
+  .bottom-nav { display:none; }
+  .sheet-backdrop,.bottom-sheet { display:none !important; }
+  .desktop-only { display:flex !important; }
+  .mobile-only { display:none !important; }
+}
+@media (max-width:860px) {
+  :root { --topbar-h:52px; }
+  .sidebar-left { display:none; }
+  .panel-right { display:none; }
+  .bottom-nav { display:block; }
+  .desktop-only { display:none !important; }
+  .mobile-only { display:flex !important; }
+  /* Chart fills full area on mobile */
+  .chart-area { flex:1; }
+  .chart-toolbar { gap:4px; overflow-x:auto; flex-wrap:nowrap; padding:7px 10px; }
+  .chart-toolbar::-webkit-scrollbar { display:none; }
+  .chart-stat-val { display:none; }
+  .toolbar-sep { display:none; }
+}
+@media (max-width:480px) {
+  :root { --topbar-h:50px; }
+  .tb-logo { font-size:1.05rem; }
+  .tb-asset-price { display:none; }
+  .dw-coin-grid { grid-template-columns:repeat(4,1fr); gap:5px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ══════════════════════════════════════════════════════════
+  SHEETS BACKDROP
+══════════════════════════════════════════════════════════ -->
+<div class="sheet-backdrop" id="sheetBackdrop" onclick="closeAllSheets()"></div>
+
+<div id="app">
+
+  <!-- ══ TOP BAR ══ -->
+  <header class="topbar">
+    <div class="tb-logo">Flux<span>Trade</span></div>
+
+    <!-- Asset pill (clickable → assets sheet on mobile) -->
+    <div class="tb-asset" onclick="openSheet('assetsSheet')" id="topbarAsset">
+      <div class="tb-live-dot"></div>
+      <span class="tb-asset-name" id="topbarAssetName">BTC/USD</span>
+      <span class="tb-asset-price" id="topbarAssetPrice">—</span>
+      <span class="tb-asset-chg up" id="topbarAssetChg">+0.00%</span>
+    </div>
+
+    <div class="tb-right">
+      <!-- Balance -->
+      <div class="tb-bal" id="balanceDisplay">{{ profile.balance_demo|floatformat:2 }} $</div>
+
+      <!-- Notif (mobile) -->
+      <div class="tb-icon-btn tb-notif-btn mobile-only" onclick="openNotifications()" style="display:flex">
+        <i class="fas fa-bell"></i>
+        <div class="tb-notif-badge" style="display:none;position:absolute;top:3px;right:3px;min-width:14px;height:14px;border-radius:7px;background:var(--red);color:#fff;font-size:8px;font-weight:800;align-items:center;justify-content:center;padding:0 3px;"></div>
+      </div>
+
+      <!-- Admin link (desktop) -->
+      {% if profile.role == 'admin' %}
+      <a href="{% url 'admin_panel' %}" class="tb-icon-btn desktop-only" title="Admin" style="display:flex"><i class="fas fa-cogs"></i></a>
+      {% endif %}
+
+      <!-- Profile -->
+      <div class="tb-avatar" id="profileBtn" onclick="openProfile()">{{ profile.username|slice:":2"|upper }}</div>
+
+      <!-- Logout (desktop) -->
+      <a href="{% url 'logout' %}" class="tb-icon-btn desktop-only" title="Déconnexion" style="color:var(--red);display:flex"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+  </header>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main">
+
+    <!-- DESKTOP LEFT SIDEBAR -->
+    <aside class="sidebar-left">
+      <div class="sidebar-head">
+        <span class="sidebar-title">Marchés</span>
+      </div>
+      <div class="asset-search-wrap">
+        <i class="fas fa-search"></i>
+        <input type="text" id="assetSearch" placeholder="Rechercher…" oninput="filterAssets(this.value)">
+      </div>
+      <div class="cat-tabs" id="categoryTabs">
+        <button class="cat-tab active" onclick="filterCategory('all',this)">Tous</button>
+        <button class="cat-tab" onclick="filterCategory('crypto',this)">Crypto</button>
+        <button class="cat-tab" onclick="filterCategory('forex',this)">Forex</button>
+        <button class="cat-tab" onclick="filterCategory('stocks',this)">Actions</button>
+      </div>
+      <div class="assets-list" id="assetsList">
+        <div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Chargement…</div>
+      </div>
+    </aside>
+
+    <!-- CHART AREA -->
+    <section class="chart-area">
+      <div class="chart-toolbar">
+        <button class="tf-btn active" onclick="setTF(1,this)">1m</button>
+        <button class="tf-btn" onclick="setTF(5,this)">5m</button>
+        <button class="tf-btn" onclick="setTF(15,this)">15m</button>
+        <button class="tf-btn" onclick="setTF(60,this)">1h</button>
+        <div class="toolbar-sep desktop-only" style="display:block"></div>
+        <button class="tf-btn" id="ct-candle" onclick="setChartType('candle',this)"><i class="fas fa-chart-bar"></i></button>
+        <button class="tf-btn active" id="ct-line" onclick="setChartType('line',this)"><i class="fas fa-chart-line"></i></button>
+        <button class="tf-btn" id="ct-area" onclick="setChartType('area',this)"><i class="fas fa-mountain"></i></button>
+        <div class="toolbar-sep desktop-only" style="display:block"></div>
+        <span class="chart-stat-val desktop-only" id="statOpen" style="color:var(--text2)">O: —</span>
+        <span class="chart-stat-val desktop-only" id="statHigh" style="color:var(--green)">H: —</span>
+        <span class="chart-stat-val desktop-only" id="statLow" style="color:var(--red)">L: —</span>
+        <span class="chart-stat-val desktop-only" id="statClose">C: —</span>
+        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;margin-left:auto">
+          <span id="liveDot" style="width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;animation:pulseGreen 1.5s infinite"></span>
+          <span style="font-size:9px;color:var(--text3);font-weight:700;letter-spacing:1px">LIVE</span>
+        </div>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="chartCanvas"></canvas>
+        <div id="chartCoords"></div>
+        <div id="tradeCountdownOverlay"></div>
+      </div>
+    </section>
+
+    <!-- DESKTOP RIGHT PANEL -->
+    <aside class="panel-right">
+      <div class="trade-type-tabs">
+        <button class="trade-tab active" onclick="setTradeMode('binary',this)">Binaire</button>
+        <button class="trade-tab" onclick="setTradeMode('turbo',this)">Turbo</button>
+        <button class="trade-tab" onclick="setTradeMode('digital',this)">Digital</button>
+      </div>
+      <div class="trade-panel scroll-y">
+        <div id="assetMiniCard" style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:9px 12px;display:flex;justify-content:space-between;align-items:center">
+          <div><div style="font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:2px">Actif</div><div id="miniAssetName" style="font-weight:800;font-size:1rem">—</div></div>
+          <div style="text-align:right"><div id="miniAssetPrice" style="font-family:var(--mono);font-size:1rem;font-weight:700;color:var(--green)">—</div><div id="miniAssetChange" style="font-family:var(--mono);font-size:.7rem;color:var(--text3)">—</div></div>
+        </div>
+        <div>
+          <div class="sec-label">Durée</div>
+          <div class="time-display">
+            <div><div style="font-size:7px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px">Expiration</div><span class="time-value" id="timeValue">01:00</span></div>
+            <div class="time-controls">
+              <button class="time-ctrl-btn" onclick="changeTime(15)"><i class="fas fa-chevron-up"></i></button>
+              <button class="time-ctrl-btn" onclick="changeTime(-15)"><i class="fas fa-chevron-down"></i></button>
+            </div>
+          </div>
+          <div class="time-presets" id="timePresets" style="margin-top:7px">
+            <button class="time-preset" onclick="setTime(15,this)">15s</button>
+            <button class="time-preset" onclick="setTime(30,this)">30s</button>
+            <button class="time-preset active" onclick="setTime(60,this)">1m</button>
+            <button class="time-preset" onclick="setTime(300,this)">5m</button>
+            <button class="time-preset" onclick="setTime(900,this)">15m</button>
+            <button class="time-preset" onclick="setTime(3600,this)">1h</button>
+          </div>
+        </div>
+        <div>
+          <div class="sec-label" style="display:flex;justify-content:space-between;align-items:center"><span>Mise</span><span id="balHint" style="font-size:8px;color:var(--text3);font-weight:400;text-transform:none;letter-spacing:0">Solde : <span id="balHintVal">—</span></span></div>
+          <div class="amount-input-wrap">
+            <span class="amount-sym">$</span>
+            <input class="amount-input" type="number" id="amountInput" value="10" min="1" step="1">
+            <div class="amount-step">
+              <button class="amount-step-btn" onclick="changeAmount(10)">+</button>
+              <button class="amount-step-btn" onclick="changeAmount(-10)">−</button>
+            </div>
+          </div>
+          <div class="amount-quick" style="margin-top:7px">
+            <button class="amount-q-btn" onclick="setAmount(5)">$5</button>
+            <button class="amount-q-btn" onclick="setAmount(10)">$10</button>
+            <button class="amount-q-btn" onclick="setAmount(25)">$25</button>
+            <button class="amount-q-btn" onclick="setAmount(50)">$50</button>
+            <button class="amount-q-btn" onclick="setAmount(100)">$100</button>
+          </div>
+          <div style="display:flex;gap:4px;margin-top:4px">
+            <button class="amount-q-btn" onclick="setAmountPct(.1)" style="font-size:8px">10%</button>
+            <button class="amount-q-btn" onclick="setAmountPct(.25)" style="font-size:8px">25%</button>
+            <button class="amount-q-btn" onclick="setAmountPct(.5)" style="font-size:8px">50%</button>
+            <button class="amount-q-btn" onclick="setAmountPct(1)" style="font-size:8px">MAX</button>
+          </div>
+        </div>
+        <div class="profit-display">
+          <div><div style="font-size:8px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px">Retour si gagnant</div><div style="font-size:10px;color:var(--text2)" id="payoutPct">85% payout</div></div>
+          <div style="text-align:right"><div style="font-size:8px;color:var(--text3);margin-bottom:2px">Profit net</div><div id="profitEstimate" style="font-family:var(--mono);font-size:1.15rem;font-weight:700;color:var(--green)">+$8.50</div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button class="btn-up" onclick="placeTrade('up')"><i class="fas fa-arrow-up"></i> HAUSSE &nbsp;<span id="upPctLabel" style="font-size:10px;opacity:.8;font-weight:600">+85%</span></button>
+          <button class="btn-down" onclick="placeTrade('down')"><i class="fas fa-arrow-down"></i> BAISSE &nbsp;<span id="dnPctLabel" style="font-size:10px;opacity:.8;font-weight:600">+85%</span></button>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:9px 11px">
+          <div style="font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px">Sentiment</div>
+          <div class="sentiment-bar"><div class="sent-up" id="sentimentUp" style="width:56%"></div><div class="sent-dn" id="sentimentDn" style="width:44%"></div></div>
+          <div class="sentiment-bar-vals"><span style="color:var(--green)" id="sentimentUpPct">56% Hausse</span><span style="color:var(--red)" id="sentimentDnPct">44% Baisse</span></div>
+        </div>
+      </div>
+      <div class="panel-section-title">Positions <span class="panel-section-count" id="openCount">0</span></div>
+      <div class="open-trades scroll-y" id="openTradesList" style="max-height:200px"><div class="empty-state"><i class="fas fa-clock"></i> Aucune position</div></div>
+      <div class="panel-section-title">Historique</div>
+      <div class="history-list scroll-y" id="historyList" style="max-height:200px"><div class="empty-state"><i class="fas fa-history"></i> Aucun historique</div></div>
+    </aside>
+
+  </div><!-- /.main -->
+
+  <!-- ══ BOTTOM NAV — 5 tabs ══ -->
+  <nav class="bottom-nav">
+    <div class="bnav-items">
+
+      <!-- Graphique -->
+      <div class="bnav-item active" id="bnav-chart" onclick="mobileNav('chart',this)">
+        <div class="bnav-bg"></div>
+        <div class="bnav-icon-wrap"><i class="fas fa-chart-area bnav-icon"></i></div>
+        <div class="bnav-label">Graphique</div>
+      </div>
+
+      <!-- Actifs -->
+      <div class="bnav-item" id="bnav-assets" onclick="mobileNav('assets',this)">
+        <div class="bnav-bg"></div>
+        <div class="bnav-icon-wrap"><i class="fas fa-coins bnav-icon"></i></div>
+        <div class="bnav-label">Actifs</div>
+      </div>
+
+      <!-- FAB TRADE (centre) -->
+      <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1">
+        <button class="bnav-fab" id="fabTrade" onclick="mobileNav('trade',null)">
+          <span class="bnav-fab-icon">⚡</span>
+        </button>
+        <span class="bnav-fab-label">Trader</span>
+      </div>
+
+      <!-- Positions -->
+      <div class="bnav-item" id="bnav-positions" onclick="mobileNav('positions',this)">
+        <div class="bnav-bg"></div>
+        <div class="bnav-icon-wrap" style="position:relative">
+          <i class="fas fa-clock bnav-icon"></i>
+          <div class="bnav-badge" id="bnavOpenBadge" style="display:none">0</div>
+        </div>
+        <div class="bnav-label">Positions</div>
+      </div>
+
+      <!-- Profil -->
+      <div class="bnav-item" id="bnav-profile" onclick="mobileNav('profile',this)">
+        <div class="bnav-bg"></div>
+        <div class="bnav-icon-wrap"><i class="fas fa-user bnav-icon"></i></div>
+        <div class="bnav-label">Profil</div>
+      </div>
+
+    </div>
+  </nav>
+
+</div><!-- /#app -->
+
+<!-- ════════════════════════════════════════════════════════════
+  MOBILE BOTTOM SHEETS
+════════════════════════════════════════════════════════════ -->
+
+<!-- ── ASSETS SHEET ── -->
+<div class="bottom-sheet" id="assetsSheet" style="max-height:88dvh">
+  <div class="sheet-drag"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">📈 Marchés</div>
+    <div class="sheet-close" onclick="closeSheet('assetsSheet')"><i class="fas fa-times"></i></div>
+  </div>
+  <div class="sheet-body">
+    <div class="assets-sheet-search">
+      <i class="fas fa-search"></i>
+      <input type="text" id="assetSearchMob" placeholder="Rechercher un actif…" oninput="filterAssets(this.value)">
+    </div>
+    <div class="sheet-cat-tabs">
+      <button class="sheet-cat-tab active" onclick="filterCategory('all',this)">Tous</button>
+      <button class="sheet-cat-tab" onclick="filterCategory('crypto',this)">Crypto</button>
+      <button class="sheet-cat-tab" onclick="filterCategory('forex',this)">Forex</button>
+      <button class="sheet-cat-tab" onclick="filterCategory('stocks',this)">Actions</button>
+    </div>
+    <div id="assetsSheetList"></div>
+  </div>
+</div>
+
+<!-- ── TRADE SHEET ── -->
+<div class="bottom-sheet" id="tradeSheet" style="max-height:96dvh">
+  <div class="sheet-drag"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">⚡ Trader</div>
+    <div class="sheet-close" onclick="closeSheet('tradeSheet')"><i class="fas fa-times"></i></div>
+  </div>
+  <div class="sheet-body">
+    <!-- Asset info bar -->
+    <div class="trade-sheet-asset-bar">
+      <div class="tsab-icon" id="tsabIcon">₿</div>
+      <div style="flex:1">
+        <div class="tsab-name" id="tsabName">BTC/USD</div>
+        <div class="tsab-chg" id="tsabChg" style="color:var(--green)">+3.2%</div>
+      </div>
+      <div style="text-align:right">
+        <div class="tsab-price" id="tsabPrice">$71,234</div>
+        <div style="font-size:9px;color:var(--text3);font-family:var(--mono)" id="tsabPayout">Payout: 85%</div>
+      </div>
+    </div>
+
+    <!-- Trade mode selector -->
+    <div class="trade-mode-row">
+      <button class="trade-mode-btn active" onclick="setTradeModeMob('binary',this)">Binaire</button>
+      <button class="trade-mode-btn" onclick="setTradeModeMob('turbo',this)">Turbo</button>
+      <button class="trade-mode-btn" onclick="setTradeModeMob('digital',this)">Digital</button>
+    </div>
+
+    <!-- Duration chips -->
+    <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px">Durée d'expiration</div>
+    <div class="duration-scroller" id="durationScroller">
+      <div class="dur-chip" onclick="setDurChip(15,this)">15s</div>
+      <div class="dur-chip" onclick="setDurChip(30,this)">30s</div>
+      <div class="dur-chip active" onclick="setDurChip(60,this)">1m</div>
+      <div class="dur-chip" onclick="setDurChip(120,this)">2m</div>
+      <div class="dur-chip" onclick="setDurChip(300,this)">5m</div>
+      <div class="dur-chip" onclick="setDurChip(600,this)">10m</div>
+      <div class="dur-chip" onclick="setDurChip(900,this)">15m</div>
+      <div class="dur-chip" onclick="setDurChip(3600,this)">1h</div>
+    </div>
+
+    <!-- Amount -->
+    <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:4px">Montant de la mise</div>
+    <div class="amount-big-display">
+      <div class="amount-big-val">$<span id="mobAmtVal">10</span></div>
+      <div class="amount-big-usd">≈ <span id="mobAmtUsd">10.00</span> USD · Solde : <span id="mobBalance" style="color:var(--green)">—</span></div>
+    </div>
+    <div class="amount-slider-wrap">
+      <input class="amount-slider" type="range" id="amountSlider" min="1" max="1000" value="10" oninput="sliderChange(this.value)">
+    </div>
+    <div class="amount-pct-row">
+      <button class="amt-pct-btn" onclick="setAmountPctMob(.05)">5%</button>
+      <button class="amt-pct-btn" onclick="setAmountPctMob(.1)">10%</button>
+      <button class="amt-pct-btn" onclick="setAmountPctMob(.25)">25%</button>
+      <button class="amt-pct-btn" onclick="setAmountPctMob(.5)">50%</button>
+      <button class="amt-pct-btn" onclick="setAmountPctMob(1)">MAX</button>
+    </div>
+
+    <!-- Profit preview -->
+    <div class="profit-preview">
+      <div class="pp-left">
+        <div class="pp-label">Si tu gagnes</div>
+        <div class="pp-pct" id="mobPayoutPct">Payout 85%</div>
+      </div>
+      <div class="pp-right">
+        <div class="pp-amt" id="mobProfitAmt">+$8.50</div>
+        <div style="font-size:10px;color:var(--text3);font-family:var(--mono)" id="mobNetAmt">Net: $18.50</div>
+      </div>
+    </div>
+
+    <!-- Direction buttons -->
+    <div class="trade-dir-btns">
+      <button class="trade-up-btn" onclick="placeTradeMob('up')">
+        <div class="tdb-icon">▲</div>
+        <div class="tdb-label">HAUSSE</div>
+        <div class="tdb-pct" id="mobUpPct">+85%</div>
+      </button>
+      <button class="trade-dn-btn" onclick="placeTradeMob('down')">
+        <div class="tdb-icon">▼</div>
+        <div class="tdb-label">BAISSE</div>
+        <div class="tdb-pct" id="mobDnPct">+85%</div>
+      </button>
+    </div>
+
+    <!-- Sentiment -->
+    <div class="sentiment-bar-wrap">
+      <div class="sentiment-bar-label">Sentiment du marché</div>
+      <div class="sentiment-bar"><div class="sent-up" id="mobSentUp" style="width:56%"></div><div class="sent-dn" id="mobSentDn" style="width:44%"></div></div>
+      <div class="sentiment-bar-vals"><span style="color:var(--green)" id="mobSentUpPct">56% Hausse</span><span style="color:var(--red)" id="mobSentDnPct">44% Baisse</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── POSITIONS SHEET ── -->
+<div class="bottom-sheet" id="positionsSheet" style="max-height:85dvh">
+  <div class="sheet-drag"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">🕐 Positions</div>
+    <div class="sheet-close" onclick="closeSheet('positionsSheet')"><i class="fas fa-times"></i></div>
+  </div>
+  <div class="sheet-body" id="positionsSheet">
+    <div class="pos-tabs">
+      <button class="pos-tab active" id="posTabOpen" onclick="switchPosTab('open',this)">Ouvertes <span id="posOpenCount" style="background:var(--green2);color:var(--green);border-radius:10px;padding:0 6px;font-size:9px;margin-left:3px">0</span></button>
+      <button class="pos-tab" id="posTabHist" onclick="switchPosTab('hist',this)">Historique</button>
+    </div>
+    <div id="mobOpenList"></div>
+    <div id="mobHistList" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ── PROFILE SHEET ── -->
+<div class="bottom-sheet" id="profileSheet" style="max-height:92dvh">
+  <div class="sheet-drag"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">👤 Profil</div>
+    <div class="sheet-close" onclick="closeSheet('profileSheet')"><i class="fas fa-times"></i></div>
+  </div>
+  <div class="sheet-body" id="profileSheet">
+    <!-- Account switcher -->
+    <div class="account-switcher-row">
+      <button class="accsw-btn active demo" id="mobBtnDemo" onclick="switchAccount('demo')">🎮 DÉMO</button>
+      <button class="accsw-btn real" id="mobBtnReal" onclick="switchAccount('real')">💰 RÉEL</button>
+    </div>
+    <!-- Avatar -->
+    <div class="profile-avatar-section">
+      <div class="profile-avatar-lg">{{ profile.username|slice:":2"|upper }}</div>
+      <div>
+        <div class="profile-name" style="text-align:center">{{ profile.username }}</div>
+        <div class="profile-email" style="text-align:center">{{ profile.user.email|default:"trader@fluxtrade.io" }}</div>
+      </div>
+      <div class="profile-role-badge">{% if profile.role == 'admin' %}Administrateur{% else %}Trader{% endif %}</div>
+    </div>
+    <!-- Balances -->
+    <div class="profile-balance-cards">
+      <div class="pbc demo">
+        <div><div class="pbc-label">Compte Démo</div><div class="pbc-amount" id="mobBalDemo">{{ profile.balance_demo|floatformat:2 }} $</div></div>
+        <div class="pbc-icon">🎮</div>
+      </div>
+      <div class="pbc real">
+        <div><div class="pbc-label">Compte Réel</div><div class="pbc-amount" id="mobBalReal">{{ profile.balance_real|floatformat:2 }} $</div></div>
+        <div class="pbc-icon">💰</div>
+      </div>
+    </div>
+    <!-- Stats -->
+    <div class="profile-stats-grid">
+      <div class="psg"><div class="psg-label">Trades totaux</div><div class="psg-val gold" id="psgTrades">—</div></div>
+      <div class="psg"><div class="psg-label">Win rate</div><div class="psg-val green" id="psgWinRate">—</div></div>
+      <div class="psg"><div class="psg-label">Meilleur gain</div><div class="psg-val green" id="psgBestWin">—</div></div>
+      <div class="psg"><div class="psg-label">Total gagné</div><div class="psg-val gold" id="psgTotalWon">—</div></div>
+    </div>
+    <!-- Action buttons -->
+    <div class="profile-action-btns">
+      <button class="pab dep" onclick="openDepositSheet('deposit')"><i class="fas fa-arrow-down"></i> Déposer</button>
+      <button class="pab wit" onclick="openDepositSheet('withdraw')"><i class="fas fa-arrow-up"></i> Retrait</button>
+    </div>
+    <!-- Menu -->
+    <div class="profile-menu">
+      <div class="profile-menu-item" onclick="showToast('Bientôt disponible','info')"><i class="fas fa-chart-line"></i> Mes statistiques</div>
+      <div class="profile-menu-item" onclick="showToast('Bientôt disponible','info')"><i class="fas fa-user-edit"></i> Modifier le profil</div>
+      <div class="profile-menu-item" onclick="showToast('Bientôt disponible','info')"><i class="fas fa-shield-alt"></i> Sécurité</div>
+      <div class="profile-menu-item" onclick="showToast('Bientôt disponible','info')"><i class="fas fa-bell"></i> Notifications</div>
+      {% if profile.role == 'admin' %}
+      <div class="profile-menu-sep"></div>
+      <a href="{% url 'admin_panel' %}" class="profile-menu-item"><i class="fas fa-cogs"></i> Panel Admin</a>
+      {% endif %}
+      <div class="profile-menu-sep"></div>
+      <a href="{% url 'logout' %}" class="profile-menu-item danger"><i class="fas fa-sign-out-alt"></i> Se déconnecter</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── NOTIFICATIONS SHEET ── -->
+<div class="bottom-sheet" id="notifSheet" style="max-height:75dvh">
+  <div class="sheet-drag"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">🔔 Notifications <span id="notifBadgeSheet" style="font-size:10px;background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;margin-left:4px;display:none"></span></div>
+    <div class="sheet-close" onclick="closeSheet('notifSheet')"><i class="fas fa-times"></i></div>
+  </div>
+  <div class="sheet-body">
+    <div class="notif-header-row">
+      <span style="font-size:10px;color:var(--text3)">Vos dernières activités</span>
+      <button class="notif-mark-btn" onclick="markNotifRead()">✓ Tout marquer lu</button>
+    </div>
+    <div id="notifList"><div class="notif-empty"><i class="fas fa-spinner fa-spin"></i></div></div>
+  </div>
+</div>
+
+<!-- ── DEPOSIT/WITHDRAW SHEET ── -->
+<div class="bottom-sheet" id="depositSheet" style="max-height:96dvh">
+  <div class="sheet-drag"></div>
+  <div class="sheet-header">
+    <div class="sheet-title" id="dwSheetTitle">💰 Dépôt & Retrait</div>
+    <div class="sheet-close" onclick="closeSheet('depositSheet')"><i class="fas fa-times"></i></div>
+  </div>
+  <div class="sheet-body">
+    <!-- Mode tabs -->
+    <div class="dw-mode-tabs-mobile">
+      <button class="dw-tab-mobile active" id="dwTabDep" onclick="dwSwitchTab('deposit')">📥 Dépôt</button>
+      <button class="dw-tab-mobile" id="dwTabWit" onclick="dwSwitchTab('withdraw')">📤 Retrait</button>
+    </div>
+
+    <!-- DEPOSIT SECTION -->
+    <div id="dwDepositSection">
+      <div class="dw-net-label">Choisir la crypto</div>
+      <div class="dw-coin-grid" id="dwDepCoinGrid">
+        <div class="dw-coin-chip selected" onclick="dwSelectDepCoin(this,'BTC','₿','dw-ci-btc','Bitcoin')"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-btc">₿</div><div class="dw-coin-sym">BTC</div><div class="dw-coin-name">Bitcoin</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectDepCoin(this,'ETH','⟠','dw-ci-eth','Ethereum')"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-eth">⟠</div><div class="dw-coin-sym">ETH</div><div class="dw-coin-name">Ethereum</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectDepCoin(this,'USDT','₮','dw-ci-usdt','Tether')"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-usdt">₮</div><div class="dw-coin-sym">USDT</div><div class="dw-coin-name">Tether</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectDepCoin(this,'SOL','◎','dw-ci-sol','Solana')"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-sol">◎</div><div class="dw-coin-sym">SOL</div><div class="dw-coin-name">Solana</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectDepCoin(this,'BNB','⬡','dw-ci-bnb','BNB')"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-bnb">⬡</div><div class="dw-coin-sym">BNB</div><div class="dw-coin-name">BNB Chain</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectDepCoin(this,'MATIC','⬟','dw-ci-matic','Polygon')"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-matic">⬟</div><div class="dw-coin-sym">MATIC</div><div class="dw-coin-name">Polygon</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectDepCoin(this,'XRP','✕','dw-ci-xrp','Ripple')"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-xrp">✕</div><div class="dw-coin-sym">XRP</div><div class="dw-coin-name">Ripple</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectDepCoin(this,'TRX','◈','dw-ci-trx','Tron')"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-trx">◈</div><div class="dw-coin-sym">TRX</div><div class="dw-coin-name">Tron</div></div>
+      </div>
+      <div class="dw-net-label">Réseau</div>
+      <div class="dw-net-pills" id="dwDepNetPills"></div>
+      <div class="dw-qr-section">
+        <div class="dw-dep-tags-row" id="dwDepTagsRow" style="display:flex;gap:6px;justify-content:center;margin-bottom:10px;flex-wrap:wrap"></div>
+        <div class="dw-qr-wrap"><canvas id="dwQrCanvas" width="96" height="96"></canvas></div>
+        <div class="dw-addr" id="dwDepAddr" onclick="dwCopyAddr()">1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa<span class="dw-copy-hint">📋 Toucher pour copier</span></div>
+        <div class="dw-arr-grid">
+          <div class="dw-arr-item"><div class="dw-arr-label">Minimum</div><div class="dw-arr-val" id="dwDepMin">0.0001 BTC</div></div>
+          <div class="dw-arr-item"><div class="dw-arr-label">Confirmations</div><div class="dw-arr-val" id="dwDepConf">1 conf.</div></div>
+          <div class="dw-arr-item"><div class="dw-arr-label">Délai estimé</div><div class="dw-arr-val" id="dwDepEta">~10 min</div></div>
+          <div class="dw-arr-item"><div class="dw-arr-label">Frais réseau</div><div class="dw-arr-val">Offerts</div></div>
+        </div>
+      </div>
+      <div class="dw-notice warn"><span>⚠️</span><span>Envoyez uniquement <strong id="dwDepCoinWarn">BTC</strong> sur ce réseau. Toute erreur = perte définitive.</span></div>
+    </div>
+
+    <!-- WITHDRAW SECTION -->
+    <div id="dwWithdrawSection" style="display:none">
+      <div class="dw-net-label">Choisir la crypto</div>
+      <div class="dw-coin-grid" id="dwWitCoinGrid">
+        <div class="dw-coin-chip selected" onclick="dwSelectWitCoin(this,'BTC','₿','dw-ci-btc','Bitcoin',71234)"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-btc">₿</div><div class="dw-coin-sym">BTC</div><div class="dw-coin-name">Bitcoin</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectWitCoin(this,'ETH','⟠','dw-ci-eth','Ethereum',4012)"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-eth">⟠</div><div class="dw-coin-sym">ETH</div><div class="dw-coin-name">Ethereum</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectWitCoin(this,'USDT','₮','dw-ci-usdt','Tether',1)"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-usdt">₮</div><div class="dw-coin-sym">USDT</div><div class="dw-coin-name">Tether</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectWitCoin(this,'SOL','◎','dw-ci-sol','Solana',185)"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-sol">◎</div><div class="dw-coin-sym">SOL</div><div class="dw-coin-name">Solana</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectWitCoin(this,'BNB','⬡','dw-ci-bnb','BNB',418)"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-bnb">⬡</div><div class="dw-coin-sym">BNB</div><div class="dw-coin-name">BNB Chain</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectWitCoin(this,'MATIC','⬟','dw-ci-matic','Polygon',.89)"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-matic">⬟</div><div class="dw-coin-sym">MATIC</div><div class="dw-coin-name">Polygon</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectWitCoin(this,'XRP','✕','dw-ci-xrp','Ripple',.62)"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-xrp">✕</div><div class="dw-coin-sym">XRP</div><div class="dw-coin-name">Ripple</div></div>
+        <div class="dw-coin-chip" onclick="dwSelectWitCoin(this,'TRX','◈','dw-ci-trx','Tron',.14)"><div class="sel-dot">✓</div><div class="dw-ci dw-ci-trx">◈</div><div class="dw-coin-sym">TRX</div><div class="dw-coin-name">Tron</div></div>
+      </div>
+      <div class="dw-net-label">Réseau</div>
+      <div class="dw-net-pills" id="dwWitNetPills"></div>
+      <div class="dw-net-label">Adresse de destination</div>
+      <div class="dw-inp-wrap">
+        <input id="dwWitAddr" placeholder="Adresse du destinataire…">
+        <div class="dw-inp-suffix"><button class="dw-btn-max" onclick="dwPasteAddr()">COLLER</button></div>
+      </div>
+      <div id="dwAddrVal" style="font-size:.68rem;margin-bottom:8px;display:none"></div>
+      <div id="dwMemoSection" style="display:none;margin-bottom:8px">
+        <div class="dw-net-label">Memo / Tag <span style="color:var(--red)">*</span></div>
+        <input class="dw-inp" id="dwMemoInp" placeholder="Memo obligatoire…">
+        <div class="dw-notice danger"><span>🚨</span><span>Le memo est <strong>obligatoire</strong> pour XRP/Binance.</span></div>
+      </div>
+      <div class="dw-net-label">Montant à retirer</div>
+      <div class="dw-inp-wrap">
+        <input type="number" id="dwWitAmt" placeholder="0.00" oninput="dwUpdateFees()">
+        <div class="dw-inp-suffix"><span class="dw-inp-cur" id="dwWitCur">BTC</span><button class="dw-btn-max" onclick="dwSetMax()">MAX</button></div>
+      </div>
+      <div style="font-size:.7rem;color:var(--text3);margin-bottom:8px">Solde disponible : <span id="dwWitBal" style="color:var(--green);font-family:var(--mono);font-weight:700">0.17432 BTC</span></div>
+      <div class="dw-preset-row" id="dwPresets"></div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.75rem">
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="color:var(--text3)">Frais réseau</span><span style="font-family:var(--mono);color:var(--gold)" id="dwFeeSummary">—</span></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0" id="dwReceiveRow"><span style="color:var(--text3)">Vous recevrez</span><span style="font-family:var(--mono);color:var(--green)" id="dwReceive">—</span></div>
+      </div>
+      <div class="dw-notice info"><span>ℹ️</span><span>Traitement dans 10-30 minutes. Email de confirmation envoyé.</span></div>
+      <button class="dw-submit-btn" onclick="dwInitWithdraw()">Continuer → Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+  MODALS
+════════════════════════════════════════════════════════════ -->
+<!-- PIN Confirm -->
+<div class="modal-overlay" id="pinModal">
+  <div class="modal-box">
+    <div class="modal-icon">🔐</div>
+    <div class="modal-title">Confirmer le retrait</div>
+    <div class="modal-sub">Vérifiez et entrez votre code PIN.</div>
+    <div class="modal-detail" id="pinModalDetails"></div>
+    <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Code PIN</div>
+    <div class="pin-row">
+      <input class="pin-box" maxlength="1" id="pin1" oninput="pinNext(this,'pin2')" type="password">
+      <input class="pin-box" maxlength="1" id="pin2" oninput="pinNext(this,'pin3')" type="password">
+      <input class="pin-box" maxlength="1" id="pin3" oninput="pinNext(this,'pin4')" type="password">
+      <input class="pin-box" maxlength="1" id="pin4" oninput="pinNext(this,null)" type="password">
+    </div>
+    <button class="modal-btn" onclick="confirmWithdraw()">✓ Valider</button>
+    <div class="modal-cancel" onclick="closePinModal()">Annuler</div>
+  </div>
+</div>
+
+<!-- Success -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal-box">
+    <div class="modal-icon">⏳</div>
+    <div class="modal-title">Demande envoyée !</div>
+    <div class="modal-sub">En attente de validation admin.</div>
+    <div class="modal-detail" id="successDetails"></div>
+    <div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin:10px 0 4px">Progression</div>
+    <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+    <div class="prog-labels"><span>Soumis</span><span>Validation</span><span>Traité</span></div>
+    <button class="modal-btn" style="margin-top:14px" onclick="closeSuccessModal()">Retour au portefeuille</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const CSRF = '{{ csrf_token }}';
+
+// ════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════
+let allAssets=[], currentAsset=null, currentCat='all';
+let tradeSeconds=60, accountType='demo';
+let balanceDemo=parseFloat('{{ profile.balance_demo }}');
+let balanceReal=parseFloat('{{ profile.balance_real }}');
+let chartData=[], currentTF=1, chartType='line';
+let tradeMode='binary';
+let openTrades=[], historyTrades=[];
+let activeCountdown=null;
+
+// DW state
+const DW_COINS={
+  BTC:{name:'Bitcoin',balance:0.17432,networks:['BTC'],memo:false},
+  ETH:{name:'Ethereum',balance:2.341,networks:['ERC-20','Arbitrum','Optimism'],memo:false},
+  USDT:{name:'Tether',balance:1840.5,networks:['ERC-20','TRC-20','BEP-20','SOL','Polygon'],memo:false},
+  SOL:{name:'Solana',balance:67.82,networks:['SOL'],memo:false},
+  BNB:{name:'BNB Chain',balance:8.45,networks:['BEP-20','BEP-2'],memo:false},
+  MATIC:{name:'Polygon',balance:5420,networks:['Polygon','ERC-20'],memo:false},
+  XRP:{name:'Ripple',balance:8200,networks:['XRP'],memo:true},
+  TRX:{name:'Tron',balance:22000,networks:['TRC-20'],memo:false},
+};
+const DW_NETWORKS={
+  'BTC':{label:'Bitcoin Network',fee:'0.0002 BTC',min:'0.0001 BTC',max:'10 BTC',time:'~10 min',conf:'1 conf.'},
+  'ERC-20':{label:'Ethereum ERC-20',fee:'0.003 ETH',min:'0.01 ETH',max:'500 ETH',time:'~5 min',conf:'12 conf.'},
+  'TRC-20':{label:'Tron TRC-20',fee:'1 USDT',min:'10 USDT',max:'500K USDT',time:'~2 min',conf:'20 conf.'},
+  'BEP-20':{label:'BSC BEP-20',fee:'0.0005 BNB',min:'0.01 BNB',max:'200 BNB',time:'~3 min',conf:'15 conf.'},
+  'BEP-2':{label:'BNB BEP-2',fee:'0.0001 BNB',min:'0.005 BNB',max:'100 BNB',time:'~1 min',conf:'1 conf.'},
+  'SOL':{label:'Solana Network',fee:'0.00025 SOL',min:'0.01 SOL',max:'10K SOL',time:'~30s',conf:'32 conf.'},
+  'Polygon':{label:'Polygon',fee:'0.01 MATIC',min:'1 MATIC',max:'1M MATIC',time:'~2 min',conf:'256 conf.'},
+  'Arbitrum':{label:'Arbitrum One',fee:'0.0008 ETH',min:'0.005 ETH',max:'300 ETH',time:'~1 min',conf:'1 conf.'},
+  'Optimism':{label:'Optimism',fee:'0.0005 ETH',min:'0.005 ETH',max:'300 ETH',time:'~1 min',conf:'1 conf.'},
+  'XRP':{label:'XRP Ledger',fee:'0.00001 XRP',min:'20 XRP',max:'1M XRP',time:'~4s',conf:'1 conf.'},
+};
+const DW_ADDRESSES={BTC:'1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',ETH:'0x742d35Cc6634C0532925a3b8D4C9B8a3eE3A1c8',USDT:'0x742d35Cc6634C0532925a3b8D4C9B8a3eE3A1c8',SOL:'FxEmQVg3o4PsTMqECEBhRSvSd1e5XWqMsYmm6nPk3UZb',BNB:'bnb1grpf0955h0ykzq3ar5nmum7y6gdfl6lxfn46h2',MATIC:'0x742d35Cc6634C0532925a3b8D4C9B8a3eE3A1c8',XRP:'rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY',TRX:'TJDENsfBJs4RFETt1X1uyowB9HZzACjUkU'};
+let dwState={depCoin:'BTC',depNet:null,witCoin:'BTC',witNet:null,witPrice:71234,mode:'deposit'};
+
+// ════════════════════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════════════════════
+function showToast(msg,type='info'){
+  const t=document.getElementById('toast');
+  t.innerHTML=`<i class="fas fa-${type==='win'?'check-circle':type==='loss'?'times-circle':'info-circle'}"></i> ${msg}`;
+  t.className=`toast show ${type}`;
+  clearTimeout(t._t);
+  t._t=setTimeout(()=>t.classList.remove('show'),3000);
+}
+function fmtP(p){const n=parseFloat(p);if(n>=1000)return n.toLocaleString('fr-FR',{maximumFractionDigits:2});if(n>=1)return n.toFixed(4);return n.toFixed(8);}
+function fmtT(s){const m=Math.floor(s/60),sec=s%60;return`${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;}
+
+// ════════════════════════════════════════════════════════════
+// MOBILE NAVIGATION
+// ════════════════════════════════════════════════════════════
+const SHEETS={chart:null,assets:'assetsSheet',trade:'tradeSheet',positions:'positionsSheet',profile:'profileSheet'};
+
+function mobileNav(panel,el){
+  // Update bnav active state
+  document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+  const fab=document.getElementById('fabTrade');
+  if(el){el.classList.add('active');}
+  // FAB highlight
+  if(panel==='trade') fab.style.boxShadow='0 4px 28px rgba(0,229,160,.8),0 0 0 4px rgba(0,229,160,.25)';
+  else fab.style.boxShadow='0 4px 20px rgba(0,229,160,.45),0 0 0 3px rgba(0,229,160,.12)';
+
+  if(panel==='chart'){ closeAllSheets(); return; }
+  openSheet(SHEETS[panel]);
+}
+
+function openSheet(id){
+  if(!id) return;
+  closeAllSheets(false);
+  document.getElementById(id).classList.add('open');
+  document.getElementById('sheetBackdrop').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+function closeSheet(id){
+  document.getElementById(id)?.classList.remove('open');
+  document.getElementById('sheetBackdrop').classList.remove('show');
+  document.body.style.overflow='';
+  // Reset bnav
+  document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('bnav-chart')?.classList.add('active');
+}
+function closeAllSheets(resetNav=true){
+  document.querySelectorAll('.bottom-sheet').forEach(s=>s.classList.remove('open'));
+  document.getElementById('sheetBackdrop').classList.remove('show');
+  document.body.style.overflow='';
+  if(resetNav){
+    document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+    document.getElementById('bnav-chart')?.classList.add('active');
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  NOTIFICATIONS
+// ════════════════════════════════════════════════════════════
+const CSRF_TOKEN = '{{ csrf_token }}';
+
+function timeAgo(isoStr) {
+  const diff = (Date.now() - new Date(isoStr)) / 1000;
+  if (diff < 60) return 'à l\'instant';
+  if (diff < 3600) return `il y a ${Math.floor(diff/60)}min`;
+  if (diff < 86400) return `il y a ${Math.floor(diff/3600)}h`;
+  if (diff < 604800) return `il y a ${Math.floor(diff/86400)}j`;
+  return new Date(isoStr).toLocaleDateString('fr-FR');
+}
+
+async function loadNotifications() {
+  try {
+    const r = await fetch('/api/notifications/');
+    const data = await r.json();
+    renderNotifications(data.notifications, data.unread);
+  } catch(e) {
+    document.getElementById('notifList').innerHTML = '<div class="notif-empty">Erreur de chargement</div>';
+  }
+}
+
+function renderNotifications(notifs, unread) {
+  // Update badge on bell icon
+  const badge = document.querySelector('.tb-notif-badge');
+  const badgeSheet = document.getElementById('notifBadgeSheet');
+  if (unread > 0) {
+    badge.style.display = 'block';
+    badge.textContent = unread > 9 ? '9+' : unread;
+    badgeSheet.style.display = 'inline';
+    badgeSheet.textContent = unread;
+  } else {
+    badge.style.display = 'none';
+    badgeSheet.style.display = 'none';
+  }
+
+  const list = document.getElementById('notifList');
+  if (!notifs || notifs.length === 0) {
+    list.innerHTML = '<div class="notif-empty">🔔 Aucune notification pour le moment</div>';
+    return;
+  }
+
+  const kindClass = { win: 'notif-win-icon', loss: 'notif-loss-icon', info: 'notif-info-icon', pending: 'notif-pending-icon' };
+  list.innerHTML = notifs.map(n => `
+    <div class="notif-item ${n.unread ? 'unread' : ''}">
+      <div class="notif-icon ${kindClass[n.kind] || 'notif-info-icon'}">${n.icon}</div>
+      <div class="notif-body">
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-text">${n.text}</div>
+        <div class="notif-time">${timeAgo(n.time)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function markNotifRead() {
+  await fetch('/api/notifications/', {
+    method: 'POST',
+    headers: {'X-CSRFToken': CSRF_TOKEN, 'Content-Type': 'application/json'},
+    body: '{}'
+  });
+  // Clear badge and re-render as all read
+  const badge = document.querySelector('.tb-notif-badge');
+  const badgeSheet = document.getElementById('notifBadgeSheet');
+  badge.style.display = 'none';
+  badgeSheet.style.display = 'none';
+  // Mark visually
+  document.querySelectorAll('#notifList .notif-item.unread').forEach(el => el.classList.remove('unread'));
+}
+
+function openNotifications() {
+  openSheet('notifSheet');
+  loadNotifications();
+}
+
+function openProfile(){
+  updateProfileStats();
+  document.getElementById('mobBalDemo').textContent=balanceDemo.toFixed(2)+' $';
+  document.getElementById('mobBalReal').textContent=balanceReal.toFixed(2)+' $';
+  // Desktop: open bottom sheet or side drawer
+  openSheet('profileSheet');
+}
+
+// ════════════════════════════════════════════════════════════
+// ACCOUNT SWITCH
+// ════════════════════════════════════════════════════════════
+function switchAccount(type){
+  accountType=type;
+  ['demo','real'].forEach(t=>{
+    document.getElementById('btnDemo')?.classList.toggle('active',t==='demo'&&type==='demo');
+    document.getElementById('btnReal')?.classList.toggle('active',t==='real'&&type==='real');
+    document.getElementById('mobBtnDemo')?.classList.toggle('active',type==='demo');
+    document.getElementById('mobBtnReal')?.classList.toggle('active',type==='real');
+    document.getElementById('btnDemo')?.classList.toggle('demo',type==='demo');
+    document.getElementById('btnReal')?.classList.toggle('real',type==='real');
+    document.getElementById('mobBtnDemo')?.classList.toggle('demo',type==='demo');
+    document.getElementById('mobBtnReal')?.classList.toggle('real',type==='real');
+  });
+  updateBalanceDisplay();
+  updateMobBalance();
+}
+function updateBalanceDisplay(){
+  const bal=accountType==='demo'?balanceDemo:balanceReal;
+  document.getElementById('balanceDisplay').textContent=bal.toFixed(2)+' $';
+}
+function updateMobBalance(){
+  const bal=accountType==='demo'?balanceDemo:balanceReal;
+  const el=document.getElementById('mobBalance');
+  if(el) el.textContent=bal.toFixed(2)+' $';
+  const bh=document.getElementById('balHintVal');
+  if(bh) bh.textContent=bal.toFixed(2)+' $';
+}
+function updateProfileStats(){
+  const wins=historyTrades.filter(t=>t.result==='win');
+  const totalWon=wins.reduce((s,t)=>s+parseFloat(t.profit||0),0);
+  const bestWin=wins.reduce((m,t)=>Math.max(m,parseFloat(t.profit||0)),0);
+  const all=historyTrades;
+  ['psgTrades','statTotalTrades'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=all.length||'—';});
+  ['psgWinRate','statWinRate'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=all.length?Math.round(wins.length/all.length*100)+'%':'—';});
+  ['psgBestWin','statBestWin'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=bestWin?'+$'+bestWin.toFixed(2):'—';});
+  ['psgTotalWon','statTotalWon'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=totalWon?'$'+totalWon.toFixed(2):'—';});
+}
+
+// ════════════════════════════════════════════════════════════
+// POSITIONS SHEET TABS
+// ════════════════════════════════════════════════════════════
+function switchPosTab(tab,el){
+  document.querySelectorAll('.pos-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('mobOpenList').style.display=tab==='open'?'block':'none';
+  document.getElementById('mobHistList').style.display=tab==='hist'?'block':'none';
+}
+
+// ════════════════════════════════════════════════════════════
+// ASSETS
+// ════════════════════════════════════════════════════════════
+async function loadAssets(){
+  const res=await fetch('/api/assets/');
+  const data=await res.json();
+  allAssets=data.assets.map(a=>({...a,price:parseFloat(a.price),change:(Math.random()-.45)*2}));
+  renderAssetList();
+  if(allAssets.length>0) selectAsset(allAssets[0]);
+  setInterval(simulatePrices,1200);
+}
+function simulatePrices(){
+  allAssets=allAssets.map(a=>{
+    const d=a.price*(Math.random()-.499)*.003;
+    const np=Math.max(.00001,a.price+d);
+    a.change=((np-a.price)/a.price)*100; a.price=np; return a;
+  });
+  renderAssetList();
+  if(currentAsset){
+    const u=allAssets.find(a=>a.id===currentAsset.id);
+    if(u){currentAsset=u;updateTopbar();addChartPoint(u.price);}
+  }
+  updateMobBalance();
+}
+function renderAssetList(){
+  const search=(document.getElementById('assetSearch')?.value||document.getElementById('assetSearchMob')?.value||'').toLowerCase();
+  const filtered=allAssets.filter(a=>{
+    const mC=currentCat==='all'||a.category===currentCat;
+    const mS=!search||a.symbol.toLowerCase().includes(search)||a.name.toLowerCase().includes(search);
+    return mC&&mS;
+  });
+  // Desktop
+  document.getElementById('assetsList').innerHTML=filtered.length?filtered.map(a=>`
+    <div class="asset-row ${currentAsset&&currentAsset.id===a.id?'active':''}" onclick="selectAsset(allAssets.find(x=>x.id===${a.id}))">
+      <div class="asset-icon" style="background:${a.icon_color}">${a.symbol.slice(0,2)}</div>
+      <div class="asset-info"><div class="asset-row-name">${a.symbol}</div><div class="asset-row-sub">${a.name}</div></div>
+      <div class="asset-row-right"><div class="asset-row-price">${fmtP(a.price)}</div><div class="asset-row-pct ${a.change>=0?'up':'dn'}">${a.change>=0?'+':''}${a.change.toFixed(2)}%</div><div class="payout-badge">${a.payout_percent}%</div></div>
+    </div>`).join('')
+  :`<div class="empty-state"><i class="fas fa-search"></i> Aucun résultat</div>`;
+  // Mobile sheet
+  const mList=document.getElementById('assetsSheetList');
+  if(mList) mList.innerHTML=filtered.length?filtered.map(a=>`
+    <div class="sheet-asset-row ${currentAsset&&currentAsset.id===a.id?'active-asset':''}" onclick="selectAssetMob(${a.id})">
+      <div class="sheet-ai" style="background:${a.icon_color}">${a.symbol.slice(0,2)}</div>
+      <div class="sheet-ai-info"><div class="sheet-ai-sym">${a.symbol}</div><div class="sheet-ai-name">${a.name}</div></div>
+      <div class="sheet-ai-right">
+        <div class="sheet-ai-price">${fmtP(a.price)}</div>
+        <div class="sheet-ai-chg ${a.change>=0?'up':'dn'}" style="color:${a.change>=0?'var(--green)':'var(--red)'}">${a.change>=0?'+':''}${a.change.toFixed(2)}%</div>
+        <div class="sheet-ai-payout">${a.payout_percent}%</div>
+      </div>
+    </div>`).join('')
+  :`<div class="empty-state"><i class="fas fa-search"></i> Aucun résultat</div>`;
+}
+function selectAsset(asset){
+  currentAsset=asset;
+  updateTopbar(); generateChart(); renderAssetList(); updateProfit();
+  updateMobTradePanel();
+}
+function selectAssetMob(id){
+  const asset=allAssets.find(a=>a.id===id);
+  if(asset){ selectAsset(asset); closeSheet('assetsSheet'); }
+}
+function filterAssets(v){ renderAssetList(); }
+function filterCategory(cat,el){
+  currentCat=cat;
+  document.querySelectorAll('.cat-tab,.sheet-cat-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderAssetList();
+}
+function updateTopbar(){
+  if(!currentAsset) return;
+  document.getElementById('topbarAssetName').textContent=currentAsset.symbol;
+  document.getElementById('topbarAssetPrice').textContent=fmtP(currentAsset.price);
+  const ch=document.getElementById('topbarAssetChg');
+  ch.textContent=(currentAsset.change>=0?'+':'')+currentAsset.change.toFixed(2)+'%';
+  ch.className='tb-asset-chg '+(currentAsset.change>=0?'up':'dn');
+  ['miniAssetName','tsabName'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=currentAsset.symbol;});
+  ['miniAssetPrice','tsabPrice'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=fmtP(currentAsset.price);});
+  const mc=document.getElementById('miniAssetChange');
+  if(mc){mc.textContent=(currentAsset.change>=0?'+':'')+currentAsset.change.toFixed(2)+'%';mc.style.color=currentAsset.change>=0?'var(--green)':'var(--red)';}
+  const tc=document.getElementById('tsabChg');
+  if(tc){tc.textContent=(currentAsset.change>=0?'+':'')+currentAsset.change.toFixed(2)+'%';tc.style.color=currentAsset.change>=0?'var(--green)':'var(--red)';}
+  const tp=document.getElementById('tsabPayout');
+  if(tp) tp.textContent=`Payout: ${currentAsset.payout_percent}%`;
+  updateSentiment();
+  updateMobBalance();
+}
+function updateSentiment(){
+  if(!currentAsset) return;
+  const s=currentAsset.price;
+  const up=Math.min(80,Math.max(20,50+(((s*7)%30)-15)));
+  const dn=100-up;
+  ['sentimentUp','mobSentUp'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.width=up+'%';});
+  ['sentimentDn','mobSentDn'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.width=dn+'%';});
+  ['sentimentUpPct','mobSentUpPct'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=up.toFixed(0)+'% Hausse';});
+  ['sentimentDnPct','mobSentDnPct'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=dn.toFixed(0)+'% Baisse';});
+}
+function updateMobTradePanel(){
+  if(!currentAsset) return;
+  const icon=document.getElementById('tsabIcon');
+  if(icon) icon.textContent=currentAsset.symbol.slice(0,2);
+  updateProfit();
+}
+
+// ════════════════════════════════════════════════════════════
+// TRADE
+// ════════════════════════════════════════════════════════════
+function setTradeMode(mode,el){tradeMode=mode;document.querySelectorAll('.trade-tab').forEach(b=>b.classList.remove('active'));if(el)el.classList.add('active');}
+function setTradeModeMob(mode,el){tradeMode=mode;document.querySelectorAll('.trade-mode-btn').forEach(b=>b.classList.remove('active'));if(el)el.classList.add('active');}
+function changeTime(d){tradeSeconds=Math.max(5,Math.min(3600,tradeSeconds+d));document.getElementById('timeValue').textContent=fmtT(tradeSeconds);updateProfit();}
+function setTime(s,el){tradeSeconds=s;document.getElementById('timeValue').textContent=fmtT(s);document.querySelectorAll('.time-preset').forEach(b=>b.classList.remove('active'));if(el)el.classList.add('active');updateProfit();}
+function setDurChip(s,el){tradeSeconds=s;document.querySelectorAll('.dur-chip').forEach(b=>b.classList.remove('active'));if(el)el.classList.add('active');setTime(s,null);updateProfit();}
+function setTF(tf,el){currentTF=tf;document.querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');generateChart();}
+function setChartType(t,el){chartType=t;document.querySelectorAll('#ct-candle,#ct-line,#ct-area').forEach(b=>b.classList.remove('active'));if(el)el.classList.add('active');drawChart();}
+function changeAmount(d){const i=document.getElementById('amountInput');i.value=Math.max(1,parseFloat(i.value||0)+d);updateProfit();}
+function setAmount(v){document.getElementById('amountInput').value=v;updateProfit();}
+function setAmountPct(p){const bal=accountType==='demo'?balanceDemo:balanceReal;const v=Math.max(1,Math.floor(bal*p));document.getElementById('amountInput').value=v;updateProfit();}
+function sliderChange(v){document.getElementById('mobAmtVal').textContent=v;document.getElementById('amountInput').value=v;updateProfit();}
+function setAmountPctMob(p){const bal=accountType==='demo'?balanceDemo:balanceReal;const v=Math.max(1,Math.floor(bal*p));document.getElementById('amountInput').value=v;const sl=document.getElementById('amountSlider');if(sl)sl.value=v;document.getElementById('mobAmtVal').textContent=v;updateProfit();}
+function updateProfit(){
+  const amt=parseFloat(document.getElementById('amountInput')?.value||10);
+  const pct=currentAsset?currentAsset.payout_percent:85;
+  const profit=(amt*pct/100).toFixed(2);
+  const net=(amt+parseFloat(profit)).toFixed(2);
+  ['profitEstimate'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='+$'+profit;});
+  ['payoutPct','mobPayoutPct'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=pct+'% payout';});
+  ['upPctLabel','mobUpPct'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='+'+pct+'%';});
+  ['dnPctLabel','mobDnPct'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='+'+pct+'%';});
+  const pa=document.getElementById('mobProfitAmt');if(pa)pa.textContent='+$'+profit;
+  const na=document.getElementById('mobNetAmt');if(na)na.textContent='Net: $'+net;
+  const ua=document.getElementById('mobAmtUsd');if(ua)ua.textContent=parseFloat(amt).toFixed(2);
+  updateMobBalance();
+}
+async function placeTrade(dir){
+  if(!currentAsset){showToast('Sélectionnez un actif','info');return;}
+  const amount=parseFloat(document.getElementById('amountInput').value);
+  if(!amount||amount<=0){showToast('Montant invalide','info');return;}
+  const bal=accountType==='demo'?balanceDemo:balanceReal;
+  if(bal<amount){showToast('Solde insuffisant','loss');return;}
+  const btn=dir==='up'?document.getElementById('btnUp'):document.getElementById('btnDown');
+  if(btn){btn.style.transform='scale(.96)';setTimeout(()=>btn.style.transform='',200);}
+  const res=await fetch('/api/trade/place/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify({asset_id:currentAsset.id,direction:dir,amount,expiry_seconds:tradeSeconds,account_type:accountType})});
+  const data=await res.json();
+  if(data.error){showToast(data.error,'loss');return;}
+  if(accountType==='demo')balanceDemo-=amount; else balanceReal-=amount;
+  updateBalanceDisplay(); updateMobBalance();
+  showToast(`${dir==='up'?'▲ HAUSSE':'▼ BAISSE'} — $${amount.toFixed(2)}`,'info');
+  startCountdownOverlay(tradeSeconds,dir);
+  loadTrades();
+  const delay=new Date(data.expires_at)-Date.now()+600;
+  if(delay>0&&delay<3700000)setTimeout(()=>loadTrades(),delay);
+}
+async function placeTradeMob(dir){await placeTrade(dir);}
+function startCountdownOverlay(s,dir){
+  if(activeCountdown)clearInterval(activeCountdown);
+  let rem=s;
+  const ov=document.getElementById('tradeCountdownOverlay');
+  const col=dir==='up'?'var(--green)':'var(--red)';
+  const bg=dir==='up'?'rgba(0,229,160,.1)':'rgba(255,59,107,.1)';
+  const bc=dir==='up'?'rgba(0,229,160,.3)':'rgba(255,59,107,.3)';
+  ov.style.cssText=`display:block;background:${bg};border:1px solid ${bc};color:${col};border-radius:8px;padding:5px 12px;font-family:var(--mono);font-size:.9rem;font-weight:700;pointer-events:none;top:8px;right:80px;`;
+  const arrow=dir==='up'?'▲':'▼';
+  const up=()=>{ov.textContent=`${arrow} ${fmtT(rem)}`;if(rem--<=0){clearInterval(activeCountdown);activeCountdown=null;ov.style.display='none';}};
+  up(); activeCountdown=setInterval(up,1000);
+}
+async function loadTrades(){
+  const res=await fetch('/api/trades/');
+  const data=await res.json();
+  balanceDemo=parseFloat(data.balance_demo);
+  balanceReal=parseFloat(data.balance_real);
+  updateBalanceDisplay(); updateMobBalance();
+  openTrades=data.open; historyTrades=data.history;
+  document.getElementById('openCount').textContent=openTrades.length;
+  const badge=document.getElementById('bnavOpenBadge');
+  if(badge){badge.textContent=openTrades.length;badge.style.display=openTrades.length>0?'flex':'none';}
+  document.getElementById('posOpenCount').textContent=openTrades.length;
+  renderOpenTrades(openTrades);
+  renderHistory(historyTrades);
+}
+function renderOpenTrades(trades){
+  const now=Date.now();
+  const html=trades.length?trades.map(t=>{
+    const rem=Math.max(0,Math.round((new Date(t.expires_at)-now)/1000));
+    const pct=Math.min(100,(rem/t.expiry_seconds)*100);
+    return`<div class="trade-card">
+      <div class="trade-card-top"><span class="trade-card-asset">${t.asset__symbol}</span><span class="trade-card-dir ${t.direction}">${t.direction==='up'?'▲ HAUSSE':'▼ BAISSE'}</span></div>
+      <div class="trade-card-row"><span>Mise</span><span>$${parseFloat(t.amount).toFixed(2)}</span></div>
+      <div class="trade-card-row"><span>Expire dans</span><span>${fmtT(rem)}</span></div>
+      <div class="trade-timer-bar"><div class="trade-timer-fill" style="width:${pct}%"></div></div>
+    </div>`;}
+  ).join(''):`<div class="empty-state"><i class="fas fa-clock"></i> Aucune position ouverte</div>`;
+  document.getElementById('openTradesList').innerHTML=html;
+  // Mobile positions
+  const mob=document.getElementById('mobOpenList');
+  if(mob) mob.innerHTML=trades.length?trades.map(t=>{
+    const rem=Math.max(0,Math.round((new Date(t.expires_at)-now)/1000));
+    const pct=Math.min(100,(rem/t.expiry_seconds)*100);
+    return`<div class="pos-card">
+      <div class="pos-card-top"><span class="pos-card-asset">${t.asset__symbol}</span><span class="pos-card-dir ${t.direction}">${t.direction==='up'?'▲ HAUSSE':'▼ BAISSE'}</span></div>
+      <div class="pos-card-row"><span>Mise</span><span>$${parseFloat(t.amount).toFixed(2)}</span></div>
+      <div class="pos-card-row"><span>Expire dans</span><span>${fmtT(rem)}</span></div>
+      <div class="pos-timer-bar"><div class="pos-timer-fill" style="width:${pct}%"></div></div>
+    </div>`;}).join(''):`<div class="empty-state"><i class="fas fa-clock"></i> Aucune position ouverte</div>`;
+}
+function renderHistory(history){
+  const html=history.length?history.map(t=>{
+    const p=parseFloat(t.profit);const isWin=t.result==='win';
+    return`<div class="history-item">
+      <div class="history-item-left"><div class="history-item-name">${t.asset__symbol}<span style="font-size:9px;color:${t.direction==='up'?'var(--green)':'var(--red)'}">${t.direction==='up'?'▲':'▼'}</span></div><div class="history-item-meta">$${parseFloat(t.amount).toFixed(2)} · ${t.account_type}</div></div>
+      <div class="history-result ${t.result}">${isWin?'+$'+p.toFixed(2):'-$'+parseFloat(t.amount).toFixed(2)}</div>
+    </div>`;}
+  ).join(''):`<div class="empty-state"><i class="fas fa-history"></i> Aucun historique</div>`;
+  document.getElementById('historyList').innerHTML=html;
+  const mh=document.getElementById('mobHistList');
+  if(mh) mh.innerHTML=history.length?history.map(t=>{
+    const p=parseFloat(t.profit);const isWin=t.result==='win';
+    return`<div class="pos-hist-row">
+      <div class="pos-hist-left"><div class="pos-hist-name">${t.asset__symbol}<span style="color:${t.direction==='up'?'var(--green)':'var(--red)'}">${t.direction==='up'?'▲':'▼'}</span></div><div class="pos-hist-meta">$${parseFloat(t.amount).toFixed(2)} · ${t.account_type}</div></div>
+      <div class="pos-hist-result ${t.result}">${isWin?'+$'+p.toFixed(2):'-$'+parseFloat(t.amount).toFixed(2)}</div>
+    </div>`;}).join(''):`<div class="empty-state"><i class="fas fa-history"></i> Aucun historique</div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+// CHART
+// ════════════════════════════════════════════════════════════
+function generateChart(){
+  if(!currentAsset) return;
+  chartData=[];let price=currentAsset.price;
+  for(let i=100;i>=0;i--){
+    const open=price,close=price*(1+(Math.random()-.499)*.012);
+    const high=Math.max(open,close)*(1+Math.random()*.004),low=Math.min(open,close)*(1-Math.random()*.004);
+    chartData.push({open,high,low,close,time:Date.now()-i*currentTF*60000});
+    price=close;
+  }
+  updateChartStats(); drawChart();
+}
+function addChartPoint(price){
+  if(!chartData.length) return;
+  const last=chartData[chartData.length-1];
+  last.close=price;last.high=Math.max(last.high,price);last.low=Math.min(last.low,price);
+  updateChartStats(); drawChart();
+}
+function updateChartStats(){
+  if(!chartData.length) return;
+  const first=chartData[0],last=chartData[chartData.length-1];
+  const highs=chartData.map(c=>c.high),lows=chartData.map(c=>c.low);
+  document.getElementById('statOpen').textContent='O: '+fmtP(first.open);
+  document.getElementById('statHigh').textContent='H: '+fmtP(Math.max(...highs));
+  document.getElementById('statLow').textContent='L: '+fmtP(Math.min(...lows));
+  document.getElementById('statClose').textContent='C: '+fmtP(last.close);
+}
+function drawChart(){
+  const canvas=document.getElementById('chartCanvas');
+  const wrap=canvas.parentElement;
+  canvas.width=wrap.clientWidth; canvas.height=wrap.clientHeight;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  const pad={top:16,bottom:28,left:8,right:68};
+  const cW=W-pad.left-pad.right,cH=H-pad.top-pad.bottom;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#080a0f'; ctx.fillRect(0,0,W,H);
+  const barW=chartType==='candle'?Math.max(4,cW/80):1;
+  const visible=chartData.slice(-Math.floor(cW/Math.max(barW,4)));
+  if(!visible.length) return;
+  const prices=visible.flatMap(c=>[c.high,c.low]);
+  const minP=Math.min(...prices),maxP=Math.max(...prices),pR=maxP-minP||minP*.01;
+  const pad2=pR*.05,eMin=minP-pad2,eMax=maxP+pad2,ePR=eMax-eMin;
+  const toY=p=>pad.top+cH-((p-eMin)/ePR)*cH;
+  // Grid
+  const gc=Math.max(3,Math.floor(H/80));
+  for(let i=0;i<=gc;i++){
+    const y=pad.top+(cH/gc)*i;
+    ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.lineWidth=1; ctx.setLineDash([4,6]);
+    ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(W-pad.right,y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#4a5270'; ctx.font=`9px 'Space Mono',monospace`; ctx.textAlign='left';
+    ctx.fillText(fmtP(eMax-(ePR/gc)*i),W-pad.right+4,y+3.5);
+  }
+  // Time labels
+  const ls=Math.max(1,Math.floor(visible.length/5));
+  for(let i=0;i<visible.length;i+=ls){
+    const x=pad.left+(i/(visible.length-1||1))*cW;
+    const d=new Date(visible[i].time);
+    ctx.fillStyle='#4a5270'; ctx.font=`9px 'Space Mono',monospace`; ctx.textAlign='center';
+    ctx.fillText(`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,x,H-pad.bottom+12);
+  }
+  if(chartType==='candle') drawCandles(ctx,visible,pad,cW,cH,toY);
+  else drawAreaLine(ctx,visible,pad,cW,cH,toY,H,chartType==='area');
+  // Price tag
+  const last=visible[visible.length-1];
+  const py=toY(last.close); const isUp=last.close>=last.open;
+  const tc=isUp?'var(--green)':'var(--red)';
+  ctx.strokeStyle=isUp?'rgba(0,229,160,.3)':'rgba(255,59,107,.3)'; ctx.lineWidth=1; ctx.setLineDash([4,5]);
+  ctx.beginPath(); ctx.moveTo(pad.left,py); ctx.lineTo(W-pad.right,py); ctx.stroke();
+  ctx.setLineDash([]);
+  const tW=pad.right-2,tH=18;
+  ctx.fillStyle=isUp?'#00e5a0':'#ff3b6b';
+  rrect(ctx,W-pad.right+1,py-tH/2,tW,tH,4); ctx.fill();
+  ctx.fillStyle='#000'; ctx.font=`bold 8px 'Space Mono',monospace`; ctx.textAlign='center';
+  ctx.fillText(fmtP(last.close),W-pad.right+1+tW/2,py+3);
+}
+function drawCandles(ctx,vis,pad,cW,cH,toY){
+  vis.forEach((c,i)=>{
+    const x=pad.left+(i/(vis.length-1||1))*cW,isUp=c.close>=c.open,col=isUp?'#00e5a0':'#ff3b6b';
+    ctx.strokeStyle=col; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x,toY(c.high)); ctx.lineTo(x,toY(c.low)); ctx.stroke();
+    const bH=Math.max(1,Math.abs(toY(c.open)-toY(c.close))),bY=Math.min(toY(c.open),toY(c.close));
+    const bW=Math.max(2,cW/vis.length*.7);
+    ctx.fillStyle=col; rrect(ctx,x-bW/2,bY,bW,bH,1.5); ctx.fill();
+  });
+}
+function drawAreaLine(ctx,vis,pad,cW,cH,toY,H,fill){
+  const isUp=vis[vis.length-1].close>=vis[0].open;
+  const col=isUp?'#00e5a0':'#ff3b6b';
+  ctx.beginPath();
+  vis.forEach((c,i)=>{const x=pad.left+(i/(vis.length-1||1))*cW,y=toY(c.close);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  if(fill){
+    ctx.lineTo(pad.left+cW,H-pad.bottom); ctx.lineTo(pad.left,H-pad.bottom); ctx.closePath();
+    const grad=ctx.createLinearGradient(0,pad.top,0,H-pad.bottom);
+    grad.addColorStop(0,isUp?'rgba(0,229,160,.2)':'rgba(255,59,107,.2)');
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=grad; ctx.fill();
+    ctx.beginPath();
+    vis.forEach((c,i)=>{const x=pad.left+(i/(vis.length-1||1))*cW,y=toY(c.close);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  }
+  ctx.strokeStyle=col; ctx.lineWidth=2; ctx.shadowColor=col; ctx.shadowBlur=6; ctx.stroke(); ctx.shadowBlur=0;
+  const l=vis[vis.length-1],lx=pad.left+cW,ly=toY(l.close);
+  ctx.beginPath(); ctx.arc(lx,ly,4,0,Math.PI*2); ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=10; ctx.fill(); ctx.shadowBlur=0;
+}
+function rrect(ctx,x,y,w,h,r){
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+// ════════════════════════════════════════════════════════════
+// DEPOSIT / WITHDRAW MOBILE
+// ════════════════════════════════════════════════════════════
+function openDepositSheet(mode){
+  dwState.mode=mode;
+  dwSwitchTab(mode);
+  openSheet('depositSheet');
+}
+function dwSwitchTab(mode){
+  dwState.mode=mode;
+  document.getElementById('dwDepositSection').style.display=mode==='deposit'?'block':'none';
+  document.getElementById('dwWithdrawSection').style.display=mode==='withdraw'?'block':'none';
+  document.getElementById('dwTabDep').classList.toggle('active',mode==='deposit');
+  document.getElementById('dwTabWit').classList.toggle('active',mode==='withdraw');
+  if(mode==='deposit'){dwState.depNet=null;dwRenderDepNets();}
+  else{dwState.witNet=null;dwRenderWitNets();}
+}
+function dwSelectDepCoin(el,sym,icon,cls,name){
+  document.querySelectorAll('#dwDepCoinGrid .dw-coin-chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  dwState.depCoin=sym; dwState.depNet=null;
+  document.getElementById('dwDepCoinWarn').textContent=sym;
+  dwRenderDepNets(); dwUpdateDepAddr();
+}
+function dwRenderDepNets(){
+  const c=DW_COINS[dwState.depCoin];
+  const cont=document.getElementById('dwDepNetPills');
+  cont.innerHTML=c.networks.map(n=>`<div class="dw-net-pill${dwState.depNet===n?' sel':''}" onclick="dwSelDepNet('${n}')">${n}</div>`).join('');
+  if(!dwState.depNet&&c.networks.length) dwSelDepNet(c.networks[0]);
+}
+function dwSelDepNet(n){
+  dwState.depNet=n;
+  document.querySelectorAll('#dwDepNetPills .dw-net-pill').forEach(p=>p.classList.toggle('sel',p.textContent===n));
+  const net=DW_NETWORKS[n];
+  if(net){document.getElementById('dwDepMin').textContent=net.min;document.getElementById('dwDepConf').textContent=net.conf;document.getElementById('dwDepEta').textContent=net.time;}
+  const tags=document.getElementById('dwDepTagsRow');
+  if(tags&&net) tags.innerHTML=`<span style="padding:.2rem .6rem;border-radius:6px;font-size:.63rem;font-weight:600;background:rgba(245,200,66,.1);color:var(--gold);border:1px solid rgba(245,200,66,.25)">⚠️ ${dwState.depCoin} seulement</span><span style="padding:.2rem .6rem;border-radius:6px;font-size:.63rem;font-weight:600;background:rgba(0,170,255,.1);color:var(--cyan);border:1px solid rgba(0,170,255,.2)">${net.label}</span>`;
+  dwUpdateDepAddr();
+}
+function dwUpdateDepAddr(){
+  const addr=DW_ADDRESSES[dwState.depCoin]||'—';
+  const el=document.getElementById('dwDepAddr');
+  if(el) el.childNodes[0].textContent=addr;
+  dwDrawQR(addr);
+}
+function dwCopyAddr(){
+  const addr=DW_ADDRESSES[dwState.depCoin];
+  navigator.clipboard.writeText(addr).catch(()=>{});
+  fetch('/api/deposit-request/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify({type:'deposit',coin:dwState.depCoin,network:dwState.depNet?(DW_NETWORKS[dwState.depNet]?.label||dwState.depNet):'',address:addr,memo:'',amount:null})}).then(r=>r.json()).then(data=>{showToast(`📋 Adresse copiée · Demande #${data.id||'—'}`,'info');}).catch(()=>showToast('📋 Adresse copiée','info'));
+}
+function dwSelectWitCoin(el,sym,icon,cls,name,price){
+  document.querySelectorAll('#dwWitCoinGrid .dw-coin-chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  dwState.witCoin=sym; dwState.witPrice=price; dwState.witNet=null;
+  document.getElementById('dwWitCur').textContent=sym;
+  const coin=DW_COINS[sym];
+  document.getElementById('dwWitBal').textContent=coin.balance.toLocaleString()+' '+sym;
+  document.getElementById('dwMemoSection').style.display=coin.memo?'block':'none';
+  document.getElementById('dwWitAmt').value='';
+  dwRenderWitNets(); dwBuildPresets(sym,coin.balance,price); dwUpdateFees();
+}
+function dwRenderWitNets(){
+  const c=DW_COINS[dwState.witCoin];
+  const cont=document.getElementById('dwWitNetPills');
+  cont.innerHTML=c.networks.map(n=>`<div class="dw-net-pill${dwState.witNet===n?' sel':''}" onclick="dwSelWitNet('${n}')">${n}</div>`).join('');
+  if(!dwState.witNet&&c.networks.length) dwSelWitNet(c.networks[0]);
+}
+function dwSelWitNet(n){
+  dwState.witNet=n;
+  document.querySelectorAll('#dwWitNetPills .dw-net-pill').forEach(p=>p.classList.toggle('sel',p.textContent===n));
+  const net=DW_NETWORKS[n];
+  const fs=document.getElementById('dwFeeSummary');
+  if(fs&&net) fs.textContent=net.fee;
+  dwUpdateFees();
+}
+function dwBuildPresets(sym,bal,price){
+  const pr=document.getElementById('dwPresets');
+  if(!pr) return;
+  pr.innerHTML=[{l:'25%',v:bal*.25},{l:'50%',v:bal*.5},{l:'75%',v:bal*.75},{l:'MAX',v:bal}].map(p=>`<div class="dw-preset" onclick="dwSetAmt(${p.v.toFixed(6)})">${p.l} (~$${(p.v*price).toLocaleString('fr',{maximumFractionDigits:0})})</div>`).join('');
+}
+function dwSetMax(){dwSetAmt(DW_COINS[dwState.witCoin].balance);}
+function dwSetAmt(v){document.getElementById('dwWitAmt').value=parseFloat(v).toFixed(6);dwUpdateFees();}
+function dwUpdateFees(){
+  const amt=parseFloat(document.getElementById('dwWitAmt')?.value)||0;
+  const net=dwState.witNet?DW_NETWORKS[dwState.witNet]:null;
+  if(amt>0&&net){const rec=Math.max(0,amt-.001);document.getElementById('dwReceive').textContent=rec.toFixed(6)+' '+dwState.witCoin;}
+}
+function dwPasteAddr(){
+  navigator.clipboard.readText().then(t=>{document.getElementById('dwWitAddr').value=t;}).catch(()=>{document.getElementById('dwWitAddr').value=DW_ADDRESSES[dwState.witCoin];showToast('Adresse collée (simulation)','info');});
+}
+function dwInitWithdraw(){
+  const addr=document.getElementById('dwWitAddr').value.trim();
+  const amt=parseFloat(document.getElementById('dwWitAmt').value)||0;
+  if(!addr){showToast('⚠️ Entrez une adresse','info');return;}
+  if(!amt||amt<=0){showToast('⚠️ Entrez un montant','info');return;}
+  if(!dwState.witNet){showToast('⚠️ Sélectionnez un réseau','info');return;}
+  const net=DW_NETWORKS[dwState.witNet];
+  document.getElementById('pinModalDetails').innerHTML=`
+    <div class="mdet-row"><span class="mdet-label">Crypto</span><span class="mdet-val">${dwState.witCoin}</span></div>
+    <div class="mdet-row"><span class="mdet-label">Réseau</span><span class="mdet-val">${net.label}</span></div>
+    <div class="mdet-row"><span class="mdet-label">Montant</span><span class="mdet-val" style="color:var(--red)">−${amt} ${dwState.witCoin}</span></div>
+    <div class="mdet-row"><span class="mdet-label">Frais</span><span class="mdet-val" style="color:var(--gold)">${net.fee}</span></div>
+    <div class="mdet-row"><span class="mdet-label">Délai</span><span class="mdet-val">${net.time}</span></div>
+  `;
+  document.getElementById('pinModal').classList.add('show');
+  setTimeout(()=>document.getElementById('pin1').focus(),300);
+}
+function pinNext(el,nextId){if(el.value&&nextId)document.getElementById(nextId).focus();}
+function closePinModal(){document.getElementById('pinModal').classList.remove('show');['pin1','pin2','pin3','pin4'].forEach(id=>document.getElementById(id).value='');}
+async function confirmWithdraw(){
+  const pin=['pin1','pin2','pin3','pin4'].map(id=>document.getElementById(id).value).join('');
+  if(pin.length<4){showToast('⚠️ Code PIN incomplet','info');return;}
+  closePinModal();
+  const amt=parseFloat(document.getElementById('dwWitAmt')?.value)||0;
+  const addr=document.getElementById('dwWitAddr')?.value.trim();
+  const net=DW_NETWORKS[dwState.witNet];
+  let reqId=null;
+  try{
+    const r=await fetch('/api/deposit-request/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify({type:'withdrawal',coin:dwState.witCoin,network:net?.label||dwState.witNet,address:addr,memo:'',amount:amt})});
+    const d=await r.json(); reqId=d.id||null;
+  }catch(e){}
+  document.getElementById('successDetails').innerHTML=`
+    <div class="mdet-row"><span class="mdet-label">Statut</span><span class="mdet-val" style="color:var(--gold)">⏳ En attente</span></div>
+    <div class="mdet-row"><span class="mdet-label">Montant</span><span class="mdet-val" style="color:var(--red)">−${amt} ${dwState.witCoin}</span></div>
+    ${reqId?`<div class="mdet-row"><span class="mdet-label">N° demande</span><span class="mdet-val" style="color:var(--green)"><b>#${reqId}</b></span></div>`:''}
+  `;
+  document.getElementById('successModal').classList.add('show');
+  setTimeout(()=>{document.getElementById('progFill').style.width='40%';},300);
+}
+function closeSuccessModal(){document.getElementById('successModal').classList.remove('show');document.getElementById('progFill').style.width='0';}
+
+// QR
+function dwDrawQR(addr){
+  const canvas=document.getElementById('dwQrCanvas');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d'),size=96;
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,size,size); ctx.fillStyle='#000';
+  const s=5;
+  for(let y=0;y<size;y+=s)for(let x=0;x<size;x+=s){const ci=((x/s)+(y/s)*Math.ceil(size/s))%addr.length;const ch=addr.charCodeAt(ci)+x*3+y*7;if(ch%3===0)ctx.fillRect(x,y,s,s);}
+  [[4,4],[size-24,4],[4,size-24]].forEach(([cx,cy])=>{ctx.fillStyle='#fff';ctx.fillRect(cx-2,cy-2,22,22);ctx.fillStyle='#000';ctx.fillRect(cx,cy,18,18);ctx.fillStyle='#fff';ctx.fillRect(cx+3,cy+3,10,10);ctx.fillStyle='#000';ctx.fillRect(cx+5,cy+5,6,6);});
+  ctx.fillStyle='#fff';ctx.fillRect(size/2-16,size/2-8,32,16);
+  ctx.fillStyle='#000';ctx.font='bold 6px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('FLUX',size/2,size/2);
+}
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded',()=>{
+  loadAssets(); loadTrades(); updateProfit(); updateMobBalance();
+  setInterval(loadTrades,5000);
+  // Load notifications on start and refresh every 30s
+  loadNotifications();
+  setInterval(loadNotifications, 30000);
+  // Close mobile sidebar when clicking outside of it
+  document.addEventListener('click', function(e) {
+    const sidebar = document.getElementById('sidebarLeft');
+    if (!sidebar || !sidebar.classList.contains('mobile-open')) return;
+    const hamburger = document.getElementById('hamburgerBtn');
+    const bnavAssets = document.getElementById('bnav-assets');
+    if (!sidebar.contains(e.target)
+        && !(hamburger && hamburger.contains(e.target))
+        && !(bnavAssets && bnavAssets.contains(e.target))) {
+      closeMobileSidebar();
+    }
+  }, true);
+  setInterval(()=>{if(currentAsset)drawChart();},1000);
+  window.addEventListener('resize',()=>{if(currentAsset)drawChart();});
+  document.getElementById('amountInput').addEventListener('input',()=>{
+    const v=document.getElementById('amountInput').value;
+    const sl=document.getElementById('amountSlider');
+    if(sl)sl.value=v;
+    document.getElementById('mobAmtVal').textContent=v;
+    updateProfit();
+  });
+  // Crosshair
+  const canvas=document.getElementById('chartCanvas');
+  const coords=document.getElementById('chartCoords');
+  canvas.addEventListener('mousemove',e=>{
+    const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+    if(!chartData.length){coords.style.opacity='0';return;}
+    coords.style.opacity='1';
+    const pad={top:16,bottom:28,left:8,right:68};
+    const prices=chartData.flatMap(c=>[c.high,c.low]);
+    const minP=Math.min(...prices),maxP=Math.max(...prices),pR=maxP-minP||minP*.01;
+    const pad2=pR*.05,eMax=maxP+pad2,ePR=(maxP+pad2)-(minP-pad2);
+    const cH=canvas.height-pad.top-pad.bottom;
+    const price=eMax-((y-pad.top)/cH)*ePR;
+    coords.textContent=fmtP(price);
+  });
+  canvas.addEventListener('mouseleave',()=>coords.style.opacity='0');
+  // Init DW
+  dwRenderDepNets(); dwRenderWitNets();
+  dwBuildPresets('BTC',DW_COINS.BTC.balance,71234);
+  dwDrawQR(DW_ADDRESSES.BTC);
+  dwUpdateDepAddr();
+});
+</script>
+{% endblock %}

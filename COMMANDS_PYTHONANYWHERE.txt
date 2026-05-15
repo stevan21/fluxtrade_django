@@ -1,0 +1,19 @@
+# Commandes à exécuter sur PythonAnywhere Bash Console
+
+## Étape 1: Créer et configurer le virtualenv
+mkvirtualenv --python=/usr/bin/python3.11 fuxtrade
+pip install --upgrade pip
+pip install -r requirements.txt
+
+## Étape 2: Configurer la base de données
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py collectstatic --noinput
+
+## Étape 3: Tester l'application
+python manage.py check
+
+## Notes importantes:
+# - Remplacer "fluxtradee" par votre nom d'utilisateur si différent
+# - Exécuter ces commandes depuis le répertoire: /home/fluxtradee/fuxtrade_django
+# - Ne pas oublier d'ajouter les variables d'environnement dans la configuration Web

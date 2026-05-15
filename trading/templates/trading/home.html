@@ -1,0 +1,65 @@
+{% extends "trading/base.html" %}
+{% block title %}FluxTrade • Trading nouvelle ère{% endblock %}
+{% block extra_head %}
+<style>
+  body { background: radial-gradient(circle at 20% 30%, #0a0e1a, #020408); overflow-x: hidden; }
+  .hero { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 20px; position: relative; }
+  .logo { font-size: 3rem; font-weight: 900; letter-spacing: -1px; margin-bottom: 16px; }
+  .logo span { color: var(--green); }
+  .tagline { font-size: 1.25rem; color: var(--text2); margin-bottom: 48px; max-width: 500px; }
+  .hero-btns { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  .btn-primary {
+    padding: 16px 40px; border-radius: 12px; background: linear-gradient(90deg, var(--green), var(--blue));
+    color: #000; font-weight: 800; font-size: 1.1rem; text-decoration: none; border: none;
+    cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 10px;
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(38,216,124,0.35); }
+  .btn-outline {
+    padding: 16px 40px; border-radius: 12px; background: transparent; border: 1.5px solid var(--border2);
+    color: var(--text); font-weight: 700; font-size: 1.1rem; text-decoration: none;
+    transition: all 0.2s; display: inline-flex; align-items: center; gap: 10px;
+  }
+  .btn-outline:hover { background: var(--bg3); border-color: var(--blue); color: var(--blue); }
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; max-width: 900px; margin: 80px auto 0; padding: 0 20px; }
+  .feature-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r2); padding: 28px; text-align: center; }
+  .feature-icon { font-size: 2rem; margin-bottom: 14px; }
+  .feature-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 8px; }
+  .feature-desc { color: var(--text2); font-size: 0.9rem; line-height: 1.6; }
+  .glow { position: absolute; width: 400px; height: 400px; border-radius: 50%; background: radial-gradient(circle, rgba(38,216,124,0.15), transparent); top: 10%; left: 10%; pointer-events: none; }
+  .glow2 { position: absolute; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(59,139,255,0.12), transparent); bottom: 20%; right: 10%; pointer-events: none; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="hero">
+  <div class="glow"></div>
+  <div class="glow2"></div>
+  <div class="logo">Flux<span>Trade</span> <i class="fas fa-bolt" style="color:var(--green);font-size:2.5rem;"></i></div>
+  <p class="tagline">La plateforme de trading binaire nouvelle génération. Tradez les cryptos, forex et indices en temps réel.</p>
+  <div class="hero-btns">
+    <a href="{% url 'signup' %}" class="btn-primary"><i class="fas fa-rocket"></i> Commencer gratuitement</a>
+    <a href="{% url 'login' %}" class="btn-outline"><i class="fas fa-sign-in-alt"></i> Se connecter</a>
+  </div>
+</div>
+<div class="features">
+  <div class="feature-card">
+    <div class="feature-icon" style="color:var(--green)"><i class="fas fa-chart-line"></i></div>
+    <div class="feature-title">Graphiques en temps réel</div>
+    <div class="feature-desc">Visualisez les cours avec des graphiques candlestick avancés.</div>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon" style="color:var(--blue)"><i class="fas fa-coins"></i></div>
+    <div class="feature-title">Multi-actifs</div>
+    <div class="feature-desc">Tradez BTC, ETH, EUR/USD, Gold et bien plus encore.</div>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon" style="color:var(--gold)"><i class="fas fa-shield-alt"></i></div>
+    <div class="feature-title">Compte démo gratuit</div>
+    <div class="feature-desc">Entraînez-vous avec 10 000$ virtuels sans risque.</div>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon" style="color:var(--red)"><i class="fas fa-bolt"></i></div>
+    <div class="feature-title">Exécution rapide</div>
+    <div class="feature-desc">Placez des trades en moins d'une seconde avec notre technologie.</div>
+  </div>
+</div>
+{% endblock %}
