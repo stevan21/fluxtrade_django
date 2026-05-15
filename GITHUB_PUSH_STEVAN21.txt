@@ -1,0 +1,31 @@
+# Commandes pour pousser sur GitHub - stevan21
+
+## ✅ Copier-coller ces commandes dans PowerShell
+
+```powershell
+cd "c:\Users\USER\Desktop\mes saas\fuxtrade_django"
+
+git branch -M main
+
+git remote add origin https://github.com/stevan21/fuxtrade_django.git
+
+git push -u origin main
+```
+
+## 📝 Étapes détaillées
+
+### Étape 1: Créer le repository sur GitHub
+1. Aller sur https://github.com/new
+2. Repository name: `fuxtrade_django`
+3. Description: `FuxTrade Django - Trading Platform`
+4. Public
+5. Cliquer "Create repository"
+
+### Étape 2: Pousser le code (copier-coller les commandes ci-dessus)
+
+### Étape 3: Vérifier
+- Aller sur https://github.com/stevan21/fuxtrade_django
+- Vérifier les 2 commits
+
+## 🔗 Lien direct
+https://github.com/stevan21/fuxtrade_django

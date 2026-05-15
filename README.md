@@ -8,7 +8,7 @@ Application Django pour le trading et la gestion de portefeuille.
 
 ```bash
 # Cloner le repository
-git clone https://github.com/yourusername/fuxtrade_django.git
+git clone https://github.com/stevan21/fuxtrade_django.git
 cd fuxtrade_django
 
 # Créer l'environnement virtuel

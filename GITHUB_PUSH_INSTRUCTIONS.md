@@ -18,16 +18,14 @@ cd "c:\Users\USER\Desktop\mes saas\fuxtrade_django"
 
 git branch -M main
 
-git remote add origin https://github.com/yourusername/fuxtrade_django.git
+git remote add origin https://github.com/stevan21/fuxtrade_django.git
 
 git push -u origin main
 ```
 
-⚠️ **Remplacer `yourusername` par votre nom d'utilisateur GitHub**
-
 ## Étape 3: Vérifier sur GitHub
 
-1. Aller sur https://github.com/yourusername/fuxtrade_django
+1. Aller sur https://github.com/stevan21/fuxtrade_django
 2. Vérifier que tous les fichiers sont présents
 
 ## Commandes Git utiles
@@ -57,7 +55,7 @@ Pour éviter de saisir votre mot de passe à chaque push:
 
 2. Après avoir ajouté la clé, utiliser l'URL SSH au lieu de HTTPS:
 ```bash
-git remote set-url origin git@github.com:yourusername/fuxtrade_django.git
+git remote set-url origin git@github.com:stevan21/fuxtrade_django.git
 ```
 
 ## Points importants
